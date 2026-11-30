@@ -12,10 +12,11 @@
     "test:refactor": "node scripts/test-stage.js refactor",
     "lint": "eslint src tests scripts",
     "lint:fix": "eslint src tests scripts --fix",
-    "docs": "jsdoc -c jsdoc.json"
+    "docs": "jsdoc -c jsdoc.json",
+    "docs:api": "npx -y @redocly/cli@1.25.0 build-docs docs/api/openapi.yaml -o docs/api/index.html"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "better-sqlite3": "^13.1.1",
