@@ -13,7 +13,8 @@
     "lint": "eslint src tests scripts",
     "lint:fix": "eslint src tests scripts --fix",
     "docs": "jsdoc -c jsdoc.json",
-    "docs:api": "npx -y @redocly/cli@1.25.0 build-docs docs/api/openapi.yaml -o docs/api/index.html"
+    "docs:api": "npx -y @redocly/cli@1.25.0 build-docs docs/api/openapi.yaml -o docs/api/index.html",
+    "audit:matrix": "node scripts/audit-matrix.js"
   },
   "engines": {
     "node": ">=22"
