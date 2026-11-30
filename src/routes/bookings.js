@@ -1,7 +1,18 @@
-// Маршрути Bookings за docs/api/openapi.yaml. Доступні лише ролі USER (ADD-10).
+/**
+ * Маршрути /bookings за docs/api/openapi.yaml (createBooking, listMyBookings, cancelBooking).
+ * Доступні лише ролі USER (ADD-10).
+ * @module routes/bookings
+ */
 const express = require('express');
 const { parseId, respond, bodyOf } = require('./helpers');
 
+/**
+ * Створює роутер бронювань клієнта. Усі маршрути вимагають токен і роль USER.
+ * @param {object} deps залежності
+ * @param {module:middleware/auth~AuthMiddleware} deps.auth перевірка доступу
+ * @param {module:services/bookingService~BookingService} deps.bookingService бронювання
+ * @returns {object} роутер Express
+ */
 function createBookingsRouter({ auth, bookingService }) {
   const router = express.Router();
   router.use(auth.requireAuth, auth.requireRole('USER'));

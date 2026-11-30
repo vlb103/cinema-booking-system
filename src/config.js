@@ -1,3 +1,16 @@
+/**
+ * Налаштування сервера. Значення можна перевизначити змінними середовища
+ * PORT, DB_PATH, LOG_FILE, ADMIN_EMAIL і ADMIN_PASSWORD.
+ * @module config
+ * @property {number} port порт HTTP-сервера, за замовчуванням 8080
+ * @property {string} apiBasePath префікс усіх шляхів API, /api/v1
+ * @property {string} dbPath файл SQLite, за замовчуванням data/cinema.db
+ * @property {string} logFilePath файл операційного логу (REQ-LOG-004), за замовчуванням
+ *   logs/system/app.log
+ * @property {{email: string, password: string}} admin дані єдиного адміністратора, який
+ *   створюється під час первинного налаштування (SRS 2.2). Пароль за замовчуванням лише для
+ *   локального запуску, у реальному розгортанні його треба задати через ADMIN_PASSWORD
+ */
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');

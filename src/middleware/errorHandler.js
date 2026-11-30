@@ -1,7 +1,20 @@
-// Перетворення помилок на модель Error (ADD-03) і запис SYSTEM_ERROR у лог (REQ-LOG-001 п.5).
+/**
+ * Останній обробник помилок Express. Перетворює помилки на модель Error з openapi.yaml (ADD-03)
+ * і записує непередбачені збої в лог як SYSTEM_ERROR (REQ-LOG-001 п.5).
+ * @module middleware/errorHandler
+ */
 const { ApiError } = require('../errors');
 const { EVENT_TYPES, STATUSES } = require('../logging/events');
 
+/**
+ * Створює обробник помилок. Для {@link module:errors~ApiError} відповідь має її статус,
+ * code, message і details. Некоректний JSON у тілі дає 400 VALIDATION_ERROR.
+ * Будь-яка інша помилка дає 500 INTERNAL_ERROR без деталей, а текст помилки йде лише в лог.
+ * Збій самого логера відповідь 500 не ламає.
+ * @param {object} deps залежності
+ * @param {module:logging/logger~Logger} deps.logger операційний лог
+ * @returns {function} обробник помилок Express з чотирма параметрами (err, req, res, next)
+ */
 function createErrorHandler({ logger }) {
   // eslint-disable-next-line no-unused-vars
   return function errorHandler(err, req, res, next) {

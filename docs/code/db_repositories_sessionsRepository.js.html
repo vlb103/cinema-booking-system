@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: db/repositories/sessionsRepository.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: db/repositories/sessionsRepository.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * Доступ до таблиці sessions, разом з транзакціями зміни і каскадного скасування сеансу.
+ * @module db/repositories/sessionsRepository
+ */
+const { immediateTransaction, updateColumns } = require('./sql');
+
+/**
+ * Перетворює рядок БД на {@link Session}.
+ * @param {object} row рядок таблиці sessions
+ * @returns {Session} сеанс у форматі API
+ */
+function toSession(row) {
+  return {
+    id: row.id,
+    filmId: row.film_id,
+    hallId: row.hall_id,
+    startTime: row.start_time,
+    status: row.status,
+    cancellationReason: row.cancellation_reason,
+  };
+}
+
+const COLUMNS = { filmId: 'film_id', hallId: 'hall_id', startTime: 'start_time' };
+
+/**
+ * Методи репозиторію сеансів, які повертає
+ * {@link module:db/repositories/sessionsRepository~createSessionsRepository}.
+ * @namespace SessionsRepository
+ * @memberof module:db/repositories/sessionsRepository
+ * @inner
+ */
+
+/**
+ * Створює репозиторій сеансів.
+ * @param {Database} db з'єднання
+ * @returns {module:db/repositories/sessionsRepository~SessionsRepository} репозиторій
+ */
+function createSessionsRepository(db) {
+  /**
+   * Знаходить сеанс за ID, зокрема скасований.
+   * @memberof module:db/repositories/sessionsRepository~SessionsRepository
+   * @param {number} id ID сеансу
+   * @returns {?Session} сеанс або null
+   */
+  function findSessionById(id) {
+    const row = db.prepare('SELECT * FROM sessions WHERE id = ?').get(id);
+    return row ? toSession(row) : null;
+  }
+
+  const countActiveBookings = (sessionId) => db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE session_id = ? AND status = 'ACTIVE'")
+    .get(sessionId).n;
+
+  return {
+    /**
+     * Активні сеанси, які ще не почалися, за часом початку (ADD-12). Час зберігається
+     * в ISO-8601 UTC, тому рядкове порівняння відповідає порівнянню часу.
+     * @memberof module:db/repositories/sessionsRepository~SessionsRepository
+     * @param {string} nowIso поточний час ISO-8601 UTC
+     * @param {object} [criteria={}] необов'язкові фільтри (REQ-F-021, REQ-F-022)
+     * @param {string} [criteria.from] початок доби включно, задається разом з to
+     * @param {string} [criteria.to] кінець доби не включно
+     * @param {number} [criteria.filmId] ID фільму
+     * @returns {object[]} рядки з полями сеансу, фільму і залу у форматі snake_case
+     */
+    listUpcomingActiveSessions(nowIso, { from, to, filmId } = {}) {
+      const conditions = ["s.status = 'ACTIVE'", 's.start_time > ?'];
+      const params = [nowIso];
+      if (from !== undefined) {
+        conditions.push('s.start_time >= ?', 's.start_time &lt; ?');
+        params.push(from, to);
+      }
+      if (filmId !== undefined) {
+        conditions.push('s.film_id = ?');
+        params.push(filmId);
+      }
+      return db.prepare(`
+        SELECT s.id, s.start_time, s.status,
+               f.id AS film_id, f.title, f.duration_minutes, f.description,
+               h.id AS hall_id, h.name AS hall_name
+          FROM sessions s
+          JOIN films f ON f.id = s.film_id
+          JOIN halls h ON h.id = s.hall_id
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY s.start_time, s.id
+      `).all(...params);
+    },
+
+    findSessionById,
+
+    /**
+     * Додає активний сеанс.
+     * @memberof module:db/repositories/sessionsRepository~SessionsRepository
+     * @param {{filmId: number, hallId: number, startTime: string}} session перевірені поля,
+     *   startTime в UTC
+     * @returns {Session} створений сеанс
+     */
+    createSession({ filmId, hallId, startTime }) {
+      const id = Number(db.prepare("INSERT INTO sessions (film_id, hall_id, start_time, status) VALUES (?, ?, ?, 'ACTIVE')")
+        .run(filmId, hallId, startTime).lastInsertRowid);
+      return findSessionById(id);
+    },
+
+    /**
+     * Змінює сеанс, лише якщо на нього немає активних бронювань (REQ-F-016, REQ-F-017).
+     * Перевірка і зміна йдуть в одній транзакції, щоб між ними не з'явилося нове бронювання.
+     * @memberof module:db/repositories/sessionsRepository~SessionsRepository
+     * @function updateSessionIfNoActiveBookings
+     * @param {number} id ID сеансу
+     * @param {object} fields нові filmId, hallId або startTime
+     * @returns {{blocked: boolean, session: (Session|undefined)}} blocked true якщо зміну
+     *   заблоковано, інакше session після зміни
+     */
+    updateSessionIfNoActiveBookings: immediateTransaction(db, (id, fields) => {
+      if (countActiveBookings(id) > 0) return { blocked: true };
+      updateColumns(db, 'sessions', COLUMNS, id, fields);
+      return { blocked: false, session: findSessionById(id) };
+    }),
+
+    /**
+     * Скасовує сеанс і каскадно всі його активні бронювання в одній транзакції
+     * (REQ-F-018, REQ-F-019). Місця звільняються, бронювання лишаються в історії зі статусом
+     * CANCELLED і причиною.
+     * @memberof module:db/repositories/sessionsRepository~SessionsRepository
+     * @function cancelSessionCascade
+     * @param {{sessionId: number, reason: string, cancelledAt: string}} params ID сеансу,
+     *   причина і час скасування
+     * @returns {{session: Session, bookingIds: number[]}} скасований сеанс і ID скасованих
+     *   бронювань
+     */
+    cancelSessionCascade: immediateTransaction(db, ({ sessionId, reason, cancelledAt }) => {
+      const bookingIds = db.prepare("SELECT id FROM bookings WHERE session_id = ? AND status = 'ACTIVE' ORDER BY id")
+        .all(sessionId).map((r) => r.id);
+      db.prepare(`UPDATE bookings SET status = 'CANCELLED', cancelled_at = ?, cancellation_reason = ?
+                   WHERE session_id = ? AND status = 'ACTIVE'`).run(cancelledAt, reason, sessionId);
+      db.prepare('UPDATE booking_seats SET active = 0 WHERE session_id = ? AND active = 1').run(sessionId);
+      db.prepare("UPDATE sessions SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(reason, sessionId);
+      return { session: findSessionById(sessionId), bookingIds };
+    }),
+  };
+}
+
+module.exports = { createSessionsRepository, toSession };
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-app.html">app</a></li><li><a href="module-clock.html">clock</a></li><li><a href="module-config.html">config</a></li><li><a href="module-db_connection.html">db/connection</a></li><li><a href="module-db_repositories_bookingsRepository.html">db/repositories/bookingsRepository</a></li><li><a href="module-db_repositories_filmsRepository.html">db/repositories/filmsRepository</a></li><li><a href="module-db_repositories_hallsRepository.html">db/repositories/hallsRepository</a></li><li><a href="module-db_repositories_sessionsRepository.html">db/repositories/sessionsRepository</a></li><li><a href="module-db_repositories_sql.html">db/repositories/sql</a></li><li><a href="module-db_repositories_usersRepository.html">db/repositories/usersRepository</a></li><li><a href="module-errors.html">errors</a></li><li><a href="module-logging_events.html">logging/events</a></li><li><a href="module-logging_logger.html">logging/logger</a></li><li><a href="module-middleware_auth.html">middleware/auth</a></li><li><a href="module-middleware_errorHandler.html">middleware/errorHandler</a></li><li><a href="module-routes_admin.html">routes/admin</a></li><li><a href="module-routes_auth.html">routes/auth</a></li><li><a href="module-routes_bookings.html">routes/bookings</a></li><li><a href="module-routes_helpers.html">routes/helpers</a></li><li><a href="module-routes_sessions.html">routes/sessions</a></li><li><a href="module-server.html">server</a></li><li><a href="module-services_adminService.html">services/adminService</a></li><li><a href="module-services_authService.html">services/authService</a></li><li><a href="module-services_bookingService.html">services/bookingService</a></li><li><a href="module-services_catalogService.html">services/catalogService</a></li><li><a href="module-services_sessionRules.html">services/sessionRules</a></li><li><a href="module-services_validation.html">services/validation</a></li></ul><h3>Namespaces</h3><ul><li><a href="module-db_repositories_bookingsRepository-BookingsRepository.html">BookingsRepository</a></li><li><a href="module-db_repositories_filmsRepository-FilmsRepository.html">FilmsRepository</a></li><li><a href="module-db_repositories_hallsRepository-HallsRepository.html">HallsRepository</a></li><li><a href="module-db_repositories_sessionsRepository-SessionsRepository.html">SessionsRepository</a></li><li><a href="module-db_repositories_usersRepository-UsersRepository.html">UsersRepository</a></li><li><a href="module-logging_logger-Logger.html">Logger</a></li><li><a href="module-middleware_auth-AuthMiddleware.html">AuthMiddleware</a></li><li><a href="module-services_adminService-AdminService.html">AdminService</a></li><li><a href="module-services_authService-AuthService.html">AuthService</a></li><li><a href="module-services_bookingService-BookingService.html">BookingService</a></li><li><a href="module-services_catalogService-CatalogService.html">CatalogService</a></li></ul><h3>Classes</h3><ul><li><a href="module-db_repositories_bookingsRepository-SeatsTakenError.html">SeatsTakenError</a></li><li><a href="module-errors-ApiError.html">ApiError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

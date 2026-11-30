@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Module: db/repositories/sessionsRepository</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Module: db/repositories/sessionsRepository</h1>
+
+    
+
+
+
+
+<section>
+
+<header>
+    
+        
+            
+        
+    
+</header>
+
+<article>
+    <div class="container-overview">
+    
+        
+            <div class="description">Доступ до таблиці sessions, разом з транзакціями зміни і каскадного скасування сеансу.</div>
+        
+
+        
+            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="db_repositories_sessionsRepository.js.html">db/repositories/sessionsRepository.js</a>, <a href="db_repositories_sessionsRepository.js.html#line1">line 1</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+    
+    </div>
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+        <h3 class="subsection-title">Namespaces</h3>
+
+        <dl>
+            <dt><a href="module-db_repositories_sessionsRepository-SessionsRepository.html">SessionsRepository</a></dt>
+            <dd></dd>
+        </dl>
+    
+
+    
+
+    
+        <h3 class="subsection-title">Methods</h3>
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~createSessionsRepository"><span class="type-signature">(inner) </span>createSessionsRepository<span class="signature">(db)</span><span class="type-signature"> &rarr; {<a href="module-db_repositories_sessionsRepository-SessionsRepository.html">module:db/repositories/sessionsRepository~SessionsRepository</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Створює репозиторій сеансів.
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>db</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#Database">Database</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">з'єднання</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="db_repositories_sessionsRepository.js.html">db/repositories/sessionsRepository.js</a>, <a href="db_repositories_sessionsRepository.js.html#line38">line 38</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    репозиторій
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="module-db_repositories_sessionsRepository-SessionsRepository.html">module:db/repositories/sessionsRepository~SessionsRepository</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~toSession"><span class="type-signature">(inner) </span>toSession<span class="signature">(row)</span><span class="type-signature"> &rarr; {<a href="global.html#Session">Session</a>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    Перетворює рядок БД на <a href="global.html#Session"><code>Session</code></a>.
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>row</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">рядок таблиці sessions</td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="db_repositories_sessionsRepository.js.html">db/repositories/sessionsRepository.js</a>, <a href="db_repositories_sessionsRepository.js.html#line12">line 12</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    сеанс у форматі API
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type"><a href="global.html#Session">Session</a></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+    
+
+    
+
+    
+</article>
+
+</section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-app.html">app</a></li><li><a href="module-clock.html">clock</a></li><li><a href="module-config.html">config</a></li><li><a href="module-db_connection.html">db/connection</a></li><li><a href="module-db_repositories_bookingsRepository.html">db/repositories/bookingsRepository</a></li><li><a href="module-db_repositories_filmsRepository.html">db/repositories/filmsRepository</a></li><li><a href="module-db_repositories_hallsRepository.html">db/repositories/hallsRepository</a></li><li><a href="module-db_repositories_sessionsRepository.html">db/repositories/sessionsRepository</a></li><li><a href="module-db_repositories_sql.html">db/repositories/sql</a></li><li><a href="module-db_repositories_usersRepository.html">db/repositories/usersRepository</a></li><li><a href="module-errors.html">errors</a></li><li><a href="module-logging_events.html">logging/events</a></li><li><a href="module-logging_logger.html">logging/logger</a></li><li><a href="module-middleware_auth.html">middleware/auth</a></li><li><a href="module-middleware_errorHandler.html">middleware/errorHandler</a></li><li><a href="module-routes_admin.html">routes/admin</a></li><li><a href="module-routes_auth.html">routes/auth</a></li><li><a href="module-routes_bookings.html">routes/bookings</a></li><li><a href="module-routes_helpers.html">routes/helpers</a></li><li><a href="module-routes_sessions.html">routes/sessions</a></li><li><a href="module-server.html">server</a></li><li><a href="module-services_adminService.html">services/adminService</a></li><li><a href="module-services_authService.html">services/authService</a></li><li><a href="module-services_bookingService.html">services/bookingService</a></li><li><a href="module-services_catalogService.html">services/catalogService</a></li><li><a href="module-services_sessionRules.html">services/sessionRules</a></li><li><a href="module-services_validation.html">services/validation</a></li></ul><h3>Namespaces</h3><ul><li><a href="module-db_repositories_bookingsRepository-BookingsRepository.html">BookingsRepository</a></li><li><a href="module-db_repositories_filmsRepository-FilmsRepository.html">FilmsRepository</a></li><li><a href="module-db_repositories_hallsRepository-HallsRepository.html">HallsRepository</a></li><li><a href="module-db_repositories_sessionsRepository-SessionsRepository.html">SessionsRepository</a></li><li><a href="module-db_repositories_usersRepository-UsersRepository.html">UsersRepository</a></li><li><a href="module-logging_logger-Logger.html">Logger</a></li><li><a href="module-middleware_auth-AuthMiddleware.html">AuthMiddleware</a></li><li><a href="module-services_adminService-AdminService.html">AdminService</a></li><li><a href="module-services_authService-AuthService.html">AuthService</a></li><li><a href="module-services_bookingService-BookingService.html">BookingService</a></li><li><a href="module-services_catalogService-CatalogService.html">CatalogService</a></li></ul><h3>Classes</h3><ul><li><a href="module-db_repositories_bookingsRepository-SeatsTakenError.html">SeatsTakenError</a></li><li><a href="module-errors-ApiError.html">ApiError</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

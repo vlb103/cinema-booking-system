@@ -1,5 +1,10 @@
-// Реєстрація, вхід, перевірка токена, створення початкового адміністратора
-// (REQ-F-003, REQ-F-004, REQ-NF-005, ADD-01, ADD-05, SRS §2.2).
+/**
+ * Реєстрація, вхід, перевірка токена і створення початкового адміністратора
+ * (REQ-F-003, REQ-F-004, REQ-NF-005, ADD-01, ADD-05, SRS 2.2).
+ * Пароль зберігається лише як геш scrypt з випадковою сіллю, токен доступу лише як геш SHA-256.
+ * Строку дії токена і виходу з системи у версії 1 немає.
+ * @module services/authService
+ */
 const crypto = require('crypto');
 const { ApiError } = require('../errors');
 const { isoNow } = require('../clock');
@@ -53,6 +58,22 @@ function loginErrors(body) {
 
 const isUniqueViolation = (err) => Boolean(err) && err.code === 'SQLITE_CONSTRAINT_UNIQUE';
 
+/**
+ * Операції автентифікації, які повертає {@link module:services/authService~createAuthService}.
+ * @namespace AuthService
+ * @memberof module:services/authService
+ * @inner
+ */
+
+/**
+ * Створює сервіс автентифікації.
+ * @param {object} deps залежності
+ * @param {module:db/repositories/usersRepository~UsersRepository} deps.usersRepository
+ *   облікові записи і токени
+ * @param {module:logging/logger~Logger} deps.logger операційний лог
+ * @param {Clock} deps.clock джерело часу
+ * @returns {module:services/authService~AuthService} сервіс автентифікації
+ */
 function createAuthService({ usersRepository, logger, clock }) {
   function logRegistration(status, { userId = null, reason = null } = {}) {
     logger.log({
@@ -75,13 +96,22 @@ function createAuthService({ usersRepository, logger, clock }) {
     });
   }
 
+  /**
+   * Реєструє клієнта. Роль завжди USER, поле role з запиту ігнорується (REQ-NF-005).
+   * Одночасна реєстрація того самого email теж дає 409, а не 500.
+   * @memberof module:services/authService~AuthService
+   * @param {object} [body={}] тіло RegisterRequest, email до 254 символів і password від 8 до 128
+   * @returns {PublicUser} створений обліковий запис
+   * @throws {ApiError} 400 VALIDATION_ERROR якщо email або пароль некоректні
+   * @throws {ApiError} 409 EMAIL_ALREADY_EXISTS якщо email уже зареєстровано
+   */
   function register(body = {}) {
     const details = registrationErrors(body);
     if (details.length) {
       logRegistration(STATUSES.REJECTED, { reason: `Помилка валідації: ${details.join(', ')}` });
       throw new ApiError(400, 'VALIDATION_ERROR', 'Некоректні дані запиту', details);
     }
-    if (usersRepository.findByEmail(body.email)) throw emailTaken();
+    if (usersRepository.findUserByEmail(body.email)) throw emailTaken();
     // Поле role з запиту ігнорується, роль завжди USER (REQ-NF-005).
     let id;
     try {
@@ -95,13 +125,23 @@ function createAuthService({ usersRepository, logger, clock }) {
     return { id, email: body.email, role: 'USER' };
   }
 
+  /**
+   * Вхід за email і паролем. Видає новий випадковий токен доступу, у БД зберігається лише
+   * його геш. Невідомий email і хибний пароль дають однакову відповідь.
+   * @memberof module:services/authService~AuthService
+   * @param {object} [body={}] тіло LoginRequest з email і password
+   * @returns {{accessToken: string, tokenType: string, user: PublicUser}} токен для заголовка
+   *   Authorization: Bearer і дані користувача
+   * @throws {ApiError} 400 VALIDATION_ERROR якщо email некоректний або пароль порожній
+   * @throws {ApiError} 401 INVALID_CREDENTIALS якщо email або пароль невірні
+   */
   function login(body = {}) {
     const details = loginErrors(body);
     if (details.length) {
       logger.log({ event_type: EVENT_TYPES.USER_LOGIN, status: STATUSES.REJECTED, reason: `Помилка валідації: ${details.join(', ')}` });
       throw new ApiError(400, 'VALIDATION_ERROR', 'Некоректні дані запиту', details);
     }
-    const user = usersRepository.findByEmail(body.email);
+    const user = usersRepository.findUserByEmail(body.email);
     if (!user || !verifyPassword(body.password, user.passwordHash)) {
       logger.log({ event_type: EVENT_TYPES.USER_LOGIN, status: STATUSES.REJECTED, reason: 'Невірний email або пароль' });
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Невірний email або пароль');
@@ -119,16 +159,28 @@ function createAuthService({ usersRepository, logger, clock }) {
     return { accessToken, tokenType: 'Bearer', user: publicUser(user) };
   }
 
-  // Повертає користувача за токеном або null.
+  /**
+   * Знаходить користувача за токеном доступу. Подію в лог не пише, це робить middleware.
+   * @memberof module:services/authService~AuthService
+   * @param {?string} token токен із заголовка Authorization
+   * @returns {?PublicUser} користувач або null, якщо токена немає або він невідомий
+   */
   function authenticate(token) {
     if (!token) return null;
     const user = usersRepository.findUserByTokenHash(hashToken(token));
     return user ? publicUser(user) : null;
   }
 
-  // Єдиний адміністратор створюється під час первинного налаштування (SRS §2.2).
+  /**
+   * Створює єдиного адміністратора під час первинного налаштування (SRS 2.2).
+   * Нічого не робить, якщо адміністратор уже є або email зайнятий, тому виклик безпечний
+   * при кожному запуску.
+   * @memberof module:services/authService~AuthService
+   * @param {{email: string, password: string}} admin дані адміністратора з конфігурації
+   * @returns {void}
+   */
   function ensureInitialAdmin({ email, password }) {
-    if (usersRepository.countAdmins() > 0 || usersRepository.findByEmail(email)) return;
+    if (usersRepository.countAdmins() > 0 || usersRepository.findUserByEmail(email)) return;
     const id = createAccount(email, password, 'ADMIN');
     logger.log({
       event_type: EVENT_TYPES.ADMIN_INITIALIZED,

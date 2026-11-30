@@ -11,7 +11,8 @@
     "test:green": "node scripts/test-stage.js green",
     "test:refactor": "node scripts/test-stage.js refactor",
     "lint": "eslint src tests scripts",
-    "lint:fix": "eslint src tests scripts --fix"
+    "lint:fix": "eslint src tests scripts --fix",
+    "docs": "jsdoc -c jsdoc.json"
   },
   "engines": {
     "node": ">=20"
@@ -26,6 +27,7 @@
     "eslint-plugin-import": "^2.32.0",
     "jest": "^30.5.2",
     "jest-openapi": "^0.14.2",
+    "jsdoc": "^4.0.5",
     "supertest": "^7.3.2"
   }
 }

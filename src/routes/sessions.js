@@ -1,8 +1,17 @@
-// Маршрути Sessions за docs/api/openapi.yaml (listSessions, getSessionSeatMap). Публічні, без
-// токена.
+/**
+ * Маршрути /sessions за docs/api/openapi.yaml (listSessions, getSessionSeatMap).
+ * Публічні, без токена (REQ-F-001).
+ * @module routes/sessions
+ */
 const express = require('express');
 const { parseId, respond } = require('./helpers');
 
+/**
+ * Створює роутер публічної афіші та схеми залу.
+ * @param {object} deps залежності
+ * @param {module:services/catalogService~CatalogService} deps.catalogService афіша і схема залу
+ * @returns {object} роутер Express
+ */
 function createSessionsRouter({ catalogService }) {
   const router = express.Router();
 

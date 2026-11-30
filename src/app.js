@@ -1,5 +1,9 @@
-// Складання Express-застосунку. Залежності передаються ззовні, щоб тести
-// могли підставити БД у пам'яті, фіктивний годинник і тимчасовий файл логу.
+/**
+ * Складання Express-застосунку з репозиторіїв, сервісів, middleware і маршрутів.
+ * Залежності передаються ззовні, щоб тести могли підставити БД у пам'яті,
+ * фіктивний годинник і тимчасовий файл логу.
+ * @module app
+ */
 const express = require('express');
 const config = require('./config');
 const { systemClock } = require('./clock');
@@ -21,11 +25,16 @@ const { createBookingsRouter } = require('./routes/bookings');
 const { createAdminRouter } = require('./routes/admin');
 
 /**
- * @param {object} deps
- * @param {import('better-sqlite3').Database} deps.db
- * @param {{now: () => Date}} [deps.clock]
- * @param {string} [deps.logFilePath]
- * @param {{email: string, password: string}} [deps.admin] початковий адміністратор
+ * Створює застосунок з API за префіксом {@link module:config} apiBasePath (/api/v1).
+ * Під час створення гарантує наявність єдиного адміністратора (SRS 2.2), тому на порожній БД
+ * перший виклик додає обліковий запис ADMIN.
+ * @param {object} [deps] залежності
+ * @param {Database} deps.db відкрита БД зі схемою, див. {@link module:db/connection~openDatabase}
+ * @param {Clock} [deps.clock=systemClock] джерело поточного часу
+ * @param {string} [deps.logFilePath=config.logFilePath] файл операційного логу
+ * @param {{email: string, password: string}} [deps.admin=config.admin] дані початкового
+ *   адміністратора
+ * @returns {object} Express-застосунок, готовий до app.listen або supertest
  */
 function createApp({
   db, clock = systemClock, logFilePath = config.logFilePath, admin = config.admin,

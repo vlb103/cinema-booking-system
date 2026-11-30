@@ -1,4 +1,8 @@
-// Точка входу: запуск сервера з файловою БД.
+/**
+ * Точка входу (npm start). Відкриває файлову БД з {@link module:config} і запускає HTTP-сервер.
+ * Модуль нічого не експортує.
+ * @module server
+ */
 const config = require('./config');
 const { openDatabase } = require('./db/connection');
 const { createApp } = require('./app');

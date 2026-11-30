@@ -1,8 +1,19 @@
-// Маршрути адміністратора за docs/api/openapi.yaml. Доступні лише ролі ADMIN (REQ-F-006,
-// REQ-NF-003).
+/**
+ * Маршрути адміністратора /admin за docs/api/openapi.yaml (adminListFilms, adminCreateFilm,
+ * adminUpdateFilm, adminListHalls, adminCreateHall, adminCreateSession, adminUpdateSession,
+ * adminCancelSession). Доступні лише ролі ADMIN (REQ-F-006, REQ-NF-003).
+ * @module routes/admin
+ */
 const express = require('express');
 const { parseId, respond, bodyOf } = require('./helpers');
 
+/**
+ * Створює роутер адміністратора. Усі маршрути вимагають токен і роль ADMIN.
+ * @param {object} deps залежності
+ * @param {module:middleware/auth~AuthMiddleware} deps.auth перевірка доступу
+ * @param {module:services/adminService~AdminService} deps.adminService керування довідниками
+ * @returns {object} роутер Express
+ */
 function createAdminRouter({ auth, adminService }) {
   const router = express.Router();
   router.use(auth.requireAuth, auth.requireRole('ADMIN'));

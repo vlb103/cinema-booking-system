@@ -1,8 +1,19 @@
-// Робота з таблицями bookings і booking_seats.
+/**
+ * Доступ до таблиць bookings і booking_seats з атомарним створенням і скасуванням бронювання.
+ * @module db/repositories/bookingsRepository
+ */
 const { immediateTransaction } = require('./sql');
 
-// Місця вже зайняті, бронювання не створено (REQ-F-009, REQ-F-010).
+/**
+ * Помилка створення бронювання, коли хоча б одне місце вже зайняте. Бронювання при цьому
+ * не створено і жодне місце не зайняте (REQ-F-009, REQ-F-010). Сервіс перетворює її на
+ * 409 SEATS_TAKEN.
+ * @extends Error
+ */
 class SeatsTakenError extends Error {
+  /**
+   * @param {Seat[]} seats зайняті місця з запиту
+   */
   constructor(seats) {
     super('Seats already taken');
     this.name = 'SeatsTakenError';
@@ -19,6 +30,19 @@ const BOOKING_SELECT = `
     JOIN films f ON f.id = s.film_id
     JOIN halls h ON h.id = s.hall_id`;
 
+/**
+ * Методи репозиторію бронювань, які повертає
+ * {@link module:db/repositories/bookingsRepository~createBookingsRepository}.
+ * @namespace BookingsRepository
+ * @memberof module:db/repositories/bookingsRepository
+ * @inner
+ */
+
+/**
+ * Створює репозиторій бронювань.
+ * @param {Database} db з'єднання
+ * @returns {module:db/repositories/bookingsRepository~BookingsRepository} репозиторій
+ */
 function createBookingsRepository(db) {
   function seatsOf(bookingId) {
     return db.prepare('SELECT seat_row AS row, seat_number AS number FROM booking_seats WHERE booking_id = ? ORDER BY seat_row, seat_number')
@@ -44,7 +68,7 @@ function createBookingsRepository(db) {
     };
   }
 
-  function findTaken(sessionId, seats) {
+  function findTakenSeats(sessionId, seats) {
     const stmt = db.prepare('SELECT 1 FROM booking_seats WHERE session_id = ? AND seat_row = ? AND seat_number = ? AND active = 1');
     return seats.filter((s) => stmt.get(sessionId, s.row, s.number));
   }
@@ -53,10 +77,10 @@ function createBookingsRepository(db) {
   // IMMEDIATE одразу бере блокування на запис, тому між перевіркою і записом
   // інше з'єднання не може зайняти ці місця. Унікальний індекс ux_active_seat є
   // останнім захистом від подвійного бронювання (REQ-NF-006).
-  const insertAtomic = immediateTransaction(db, ({
+  const createBookingTx = immediateTransaction(db, ({
     userId, sessionId, seats, createdAt,
   }) => {
-    const taken = findTaken(sessionId, seats);
+    const taken = findTakenSeats(sessionId, seats);
     if (taken.length) throw new SeatsTakenError(taken);
     const bookingId = Number(db.prepare('INSERT INTO bookings (user_id, session_id, status, created_at) VALUES (?, ?, ?, ?)')
       .run(userId, sessionId, 'ACTIVE', createdAt).lastInsertRowid);
@@ -65,7 +89,7 @@ function createBookingsRepository(db) {
     return bookingId;
   });
 
-  const cancelTx = immediateTransaction(db, ({ bookingId, cancelledAt }) => {
+  const cancelBookingTx = immediateTransaction(db, ({ bookingId, cancelledAt }) => {
     const changed = db.prepare("UPDATE bookings SET status = 'CANCELLED', cancelled_at = ? WHERE id = ? AND status = 'ACTIVE'")
       .run(cancelledAt, bookingId).changes;
     if (changed) db.prepare('UPDATE booking_seats SET active = 0 WHERE booking_id = ?').run(bookingId);
@@ -73,35 +97,73 @@ function createBookingsRepository(db) {
   });
 
   return {
-    // Місця активних бронювань сеансу (REQ-F-002, REQ-F-013).
+    /**
+     * Місця активних бронювань сеансу. Місця скасованих бронювань сюди не входять
+     * (REQ-F-002, REQ-F-013).
+     * @memberof module:db/repositories/bookingsRepository~BookingsRepository
+     * @param {number} sessionId ID сеансу
+     * @returns {Seat[]} зайняті місця
+     */
     listTakenSeats(sessionId) {
       return db.prepare('SELECT seat_row AS row, seat_number AS number FROM booking_seats WHERE session_id = ? AND active = 1')
         .all(sessionId);
     },
 
+    /**
+     * Атомарно створює бронювання (REQ-F-008, REQ-NF-001). Усі місця перевіряються і
+     * записуються в одній транзакції BEGIN IMMEDIATE. Якщо паралельний запит устиг зайняти
+     * місце, спрацьовує унікальний індекс ux_active_seat, і це теж дає SeatsTakenError,
+     * тому одне місце не можна забронювати двічі (REQ-NF-006).
+     * @memberof module:db/repositories/bookingsRepository~BookingsRepository
+     * @param {{userId: number, sessionId: number, seats: Seat[], createdAt: string}} params
+     *   власник, сеанс, від 1 до 6 перевірених місць і час створення
+     * @returns {number} ID створеного бронювання
+     * @throws {module:db/repositories/bookingsRepository~SeatsTakenError} якщо хоча б одне
+     *   місце зайняте
+     */
     createBookingAtomic(params) {
       try {
-        return insertAtomic(params);
+        return createBookingTx(params);
       } catch (err) {
         if (err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-          throw new SeatsTakenError(findTaken(params.sessionId, params.seats));
+          throw new SeatsTakenError(findTakenSeats(params.sessionId, params.seats));
         }
         throw err;
       }
     },
 
+    /**
+     * Знаходить бронювання за ID разом з місцями і даними сеансу.
+     * @memberof module:db/repositories/bookingsRepository~BookingsRepository
+     * @param {number} id ID бронювання
+     * @returns {?Booking} бронювання або null
+     */
     findBookingById(id) {
       const row = db.prepare(`${BOOKING_SELECT} WHERE b.id = ?`).get(id);
       return row ? toBooking(row) : null;
     },
 
+    /**
+     * Усі бронювання користувача, новіші першими.
+     * @memberof module:db/repositories/bookingsRepository~BookingsRepository
+     * @param {number} userId ID власника
+     * @returns {Booking[]} бронювання
+     */
     listBookingsByUser(userId) {
       return db.prepare(`${BOOKING_SELECT} WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id DESC`).all(userId).map(toBooking);
     },
 
-    // Повне скасування: статус бронювання і звільнення всіх його місць в одній транзакції
-    // (REQ-F-011, REQ-F-013). Умова status = 'ACTIVE' не дає скасувати двічі (REQ-F-014).
-    cancelBooking: cancelTx,
+    /**
+     * Повністю скасовує бронювання. Статус і звільнення всіх місць змінюються в одній
+     * транзакції (REQ-F-011, REQ-F-013). Умова status = 'ACTIVE' не дає скасувати двічі
+     * (REQ-F-014).
+     * @memberof module:db/repositories/bookingsRepository~BookingsRepository
+     * @function cancelBooking
+     * @param {{bookingId: number, cancelledAt: string}} params ID бронювання і час скасування
+     * @returns {boolean} true якщо бронювання скасовано зараз, false якщо воно вже було
+     *   скасоване
+     */
+    cancelBooking: cancelBookingTx,
   };
 }
 

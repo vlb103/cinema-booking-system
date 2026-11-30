@@ -1,4 +1,14 @@
-// Типи подій і статуси операційного логу (REQ-LOG-001, REQ-LOG-002).
+/**
+ * Типи подій і статуси операційного логу (REQ-LOG-001, REQ-LOG-002).
+ * Значення зафіксовані тестами логування, змінювати їх не можна.
+ * @module logging/events
+ */
+
+/**
+ * Типи подій для поля event_type.
+ * @readonly
+ * @enum {string}
+ */
 const EVENT_TYPES = Object.freeze({
   ADMIN_INITIALIZED: 'ADMIN_INITIALIZED',
   USER_REGISTERED: 'USER_REGISTERED',
@@ -17,6 +27,11 @@ const EVENT_TYPES = Object.freeze({
   SESSION_CANCELLED: 'SESSION_CANCELLED',
 });
 
+/**
+ * Результат операції для поля status.
+ * @readonly
+ * @enum {string}
+ */
 const STATUSES = Object.freeze({ SUCCESS: 'SUCCESS', REJECTED: 'REJECTED', ERROR: 'ERROR' });
 
 module.exports = { EVENT_TYPES, STATUSES };

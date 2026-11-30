@@ -1,5 +1,9 @@
-// Бронювання (REQ-F-007..REQ-F-010, REQ-F-020, REQ-F-005, REQ-NF-001, ADD-02, ADD-06, ADD-09).
-// Скасування бронювання клієнтом (REQ-F-011..REQ-F-014).
+/**
+ * Створення, перегляд і скасування бронювань клієнтом
+ * (REQ-F-005, REQ-F-007..REQ-F-014, REQ-F-020, REQ-NF-001, ADD-02, ADD-06, ADD-09).
+ * Успіхи і відмови пишуться в лог як BOOKING_CREATED і BOOKING_CANCELLED (REQ-LOG-001).
+ * @module services/bookingService
+ */
 const { ApiError } = require('../errors');
 const { isoNow } = require('../clock');
 const { EVENT_TYPES, STATUSES } = require('../logging/events');
@@ -39,6 +43,27 @@ function requestErrors(body) {
   return [...details, ...seatErrors(body.seats)];
 }
 
+/**
+ * Операції з бронюваннями, які повертає
+ * {@link module:services/bookingService~createBookingService}.
+ * Перший параметр user кожного методу це клієнт з req.user.
+ * @namespace BookingService
+ * @memberof module:services/bookingService
+ * @inner
+ */
+
+/**
+ * Створює сервіс бронювань.
+ * @param {object} deps залежності
+ * @param {module:db/repositories/bookingsRepository~BookingsRepository} deps.bookingsRepository
+ *   бронювання
+ * @param {module:db/repositories/sessionsRepository~SessionsRepository} deps.sessionsRepository
+ *   сеанси
+ * @param {module:db/repositories/hallsRepository~HallsRepository} deps.hallsRepository зали
+ * @param {module:logging/logger~Logger} deps.logger операційний лог
+ * @param {Clock} deps.clock джерело часу
+ * @returns {module:services/bookingService~BookingService} сервіс бронювань
+ */
 function createBookingService({
   bookingsRepository, sessionsRepository, hallsRepository, logger, clock,
 }) {
@@ -85,7 +110,7 @@ function createBookingService({
   }
 
   // Атомарний запис, зайняті місця перетворюються на 409 SEATS_TAKEN (REQ-F-009, REQ-F-010).
-  function insertBooking(user, body, session, seats) {
+  function saveBookingAtomically(user, body, session, seats) {
     try {
       return bookingsRepository.createBookingAtomic({
         userId: user.id, sessionId: session.id, seats, createdAt: isoNow(clock),
@@ -102,6 +127,21 @@ function createBookingService({
     }
   }
 
+  /**
+   * Бронює від 1 до 6 різних місць на сеанс (REQ-F-007). Перевірка зайнятості і запис
+   * виконуються атомарно, тому з кількох одночасних запитів на те саме місце успішний лише
+   * один (REQ-F-008, REQ-F-009). Якщо зайняте хоча б одне місце, не бронюється жодне
+   * (REQ-F-010). Бронювати можна лише активний сеанс, який ще не почався (ADD-06).
+   * @memberof module:services/bookingService~BookingService
+   * @param {PublicUser} user клієнт
+   * @param {object} [body={}] тіло CreateBookingRequest з sessionId і масивом seats
+   * @returns {Booking} створене бронювання
+   * @throws {ApiError} 400 VALIDATION_ERROR якщо запит некоректний, місць не від 1 до 6,
+   *   місця повторюються або виходять за схему залу
+   * @throws {ApiError} 404 NOT_FOUND якщо сеансу немає
+   * @throws {ApiError} 409 SESSION_NOT_AVAILABLE якщо сеанс скасовано або він уже почався
+   * @throws {ApiError} 409 SEATS_TAKEN якщо хоча б одне місце зайняте, details перелічує їх
+   */
   function createBooking(user, body = {}) {
     const details = requestErrors(body);
     if (details.length) {
@@ -116,14 +156,20 @@ function createBookingService({
     assertSeatsInHall(user, body, session);
 
     const seats = body.seats.map((s) => ({ row: s.row, number: s.number }));
-    const bookingId = insertBooking(user, body, session, seats);
+    const bookingId = saveBookingAtomically(user, body, session, seats);
     log(EVENT_TYPES.BOOKING_CREATED, STATUSES.SUCCESS, user, {
       sessionId: session.id, bookingId, seats,
     });
     return bookingsRepository.findBookingById(bookingId);
   }
 
-  // Лише бронювання поточного користувача (REQ-F-005, REQ-NF-004).
+  /**
+   * Повертає бронювання лише поточного клієнта, разом зі скасованими і причиною скасування
+   * сеансу (REQ-F-005, REQ-F-020, REQ-NF-004). Новіші йдуть першими.
+   * @memberof module:services/bookingService~BookingService
+   * @param {PublicUser} user клієнт
+   * @returns {Booking[]} бронювання клієнта
+   */
   function listMyBookings(user) {
     return bookingsRepository.listBookingsByUser(user.id);
   }
@@ -143,6 +189,19 @@ function createBookingService({
     return booking;
   }
 
+  /**
+   * Скасовує власне бронювання повністю, усі місця звільняються одразу (REQ-F-011, REQ-F-013).
+   * Дозволено лише до початку сеансу, у момент початку вже заборонено (REQ-F-012).
+   * Повторне скасування повертає поточний стан без помилки і без нового запису в лог
+   * (REQ-F-014).
+   * @memberof module:services/bookingService~BookingService
+   * @param {PublicUser} user клієнт
+   * @param {number} bookingId ID бронювання з шляху
+   * @returns {Booking} бронювання зі статусом CANCELLED
+   * @throws {ApiError} 404 NOT_FOUND якщо бронювання немає
+   * @throws {ApiError} 403 FORBIDDEN якщо бронювання належить іншому клієнту (ADD-04)
+   * @throws {ApiError} 409 CANCELLATION_DEADLINE_PASSED якщо сеанс уже почався
+   */
   function cancelBooking(user, bookingId) {
     const booking = findOwnBooking(user, bookingId);
     // Повторне скасування повертає поточний стан без змін (REQ-F-014).
