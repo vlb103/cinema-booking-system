@@ -1,10 +1,13 @@
 // Раунд 1. Логування дій через API.
 // Джерела: SRS REQ-LOG-001 (п.4 відмови, п.5 системні збої), REQ-LOG-002, REQ-LOG-003, REQ-LOG-004,
 // сценарій N-33, тікети T-58, T-60, T-62, T-64, T-70.
-// Події бронювань і змін адміністратора (REQ-LOG-001 п.1–3) перевіряються в раундах бронювань і адміністрування.
+// Події бронювань і змін адміністратора (REQ-LOG-001 п.1–3) перевіряються в раундах бронювань і
+// адміністрування.
 const request = require('supertest');
 const { API, TEST_ADMIN, createTestContext } = require('../helpers/testContext');
-const { register, login, registerAndLogin, loginAs, uniqueEmail } = require('../helpers/api');
+const {
+  register, login, registerAndLogin, loginAs, uniqueEmail,
+} = require('../helpers/api');
 
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 

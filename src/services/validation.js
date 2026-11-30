@@ -33,4 +33,6 @@ function missing(fields, keys) {
   return keys.filter((k) => !(k in fields)).map((k) => `${k}: обов'язкове поле`);
 }
 
-module.exports = { isEmail, isPositiveInt, isPositiveIntString, isText, isDateTime, isCalendarDate, pick, missing };
+module.exports = {
+  isEmail, isPositiveInt, isPositiveIntString, isText, isDateTime, isCalendarDate, pick, missing,
+};

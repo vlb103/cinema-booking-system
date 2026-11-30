@@ -1,14 +1,16 @@
 // Раунд 2. Створення бронювання (createBooking).
-// Джерела: SRS REQ-F-007, REQ-F-008, REQ-F-009, REQ-F-010, REQ-F-004, REQ-F-013, REQ-NF-001, REQ-NF-006,
-// REQ-TDD-003, BDD-сценарії 1 і 2, ADD-02, ADD-06, ADD-09, openapi createBooking і Booking,
-// сценарії P-05, P-06, N-04..N-11 з docs/api/scenarios.md, тікети T-24..T-35.
+// Джерела: SRS REQ-F-007, REQ-F-008, REQ-F-009, REQ-F-010, REQ-F-004, REQ-F-013, REQ-NF-001,
+// REQ-NF-006, REQ-TDD-003, BDD-сценарії 1 і 2, ADD-02, ADD-06, ADD-09, openapi createBooking і
+// Booking, сценарії P-05, P-06, N-04..N-11 з docs/api/scenarios.md, тікети T-24..T-35.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { TEST_NOW, createTestContext } = require('../helpers/testContext');
 const { registerAndLogin } = require('../helpers/api');
 const { insertUser, insertBooking, insertSession } = require('../helpers/fixtures');
-const { HOUR, seedBookableSession, book, seatMap, seatStatus, seats, count } = require('../helpers/bookings');
+const {
+  HOUR, seedBookableSession, book, seatMap, seatStatus, seats, count,
+} = require('../helpers/bookings');
 const { openDatabase } = require('../../src/db/connection');
 
 const bookingsCount = (db) => count(db, 'SELECT COUNT(*) AS n FROM bookings');
@@ -28,7 +30,9 @@ describe('POST /bookings, позитивні випадки', () => {
       userId: user.id,
       status: 'ACTIVE',
       seats: [{ row: 1, number: 1 }],
-      session: { id: sessionId, status: 'ACTIVE', filmTitle: 'Interstellar', hallName: 'Зал 2' },
+      session: {
+        id: sessionId, status: 'ACTIVE', filmTitle: 'Interstellar', hallName: 'Зал 2',
+      },
       cancelledAt: null,
       cancellationReason: null,
     });
@@ -93,7 +97,9 @@ describe('POST /bookings, позитивні випадки', () => {
   test('[REQ-F-009] те саме місце на іншому сеансі вільне і бронюється', async () => {
     const ctx = createTestContext();
     const { sessionId, filmId, hallId } = seedBookableSession(ctx.db, TEST_NOW);
-    const other = insertSession(ctx.db, { filmId, hallId, startTime: new Date(new Date(TEST_NOW).getTime() + 5 * HOUR) });
+    const other = insertSession(ctx.db, {
+      filmId, hallId, startTime: new Date(new Date(TEST_NOW).getTime() + 5 * HOUR),
+    });
     const user = await registerAndLogin(ctx.app);
     await book(ctx.app, user.token, { sessionId, seats: seats([1, 1]) });
 
@@ -105,7 +111,9 @@ describe('POST /bookings, позитивні випадки', () => {
   test('[REQ-F-013][REQ-F-008] місце зі скасованого бронювання можна забронювати знову', async () => {
     const ctx = createTestContext();
     const { sessionId } = seedBookableSession(ctx.db, TEST_NOW);
-    insertBooking(ctx.db, { userId: insertUser(ctx.db), sessionId, seats: seats([1, 1]), status: 'CANCELLED' });
+    insertBooking(ctx.db, {
+      userId: insertUser(ctx.db), sessionId, seats: seats([1, 1]), status: 'CANCELLED',
+    });
     const user = await registerAndLogin(ctx.app);
 
     const res = await book(ctx.app, user.token, { sessionId, seats: seats([1, 1]) });
@@ -268,7 +276,9 @@ describe('POST /bookings, зайняті місця', () => {
     const user = await registerAndLogin(ctx.app);
     await book(ctx.app, other.token, { sessionId, seats: seats([1, 7]) });
 
-    const res = await book(ctx.app, user.token, { sessionId, seats: seats([1, 5], [1, 6], [1, 7]) });
+    const res = await book(ctx.app, user.token, {
+      sessionId, seats: seats([1, 5], [1, 6], [1, 7]),
+    });
 
     expect(res.status).toBe(409);
     expect(res).toSatisfyApiSpec();
@@ -301,7 +311,9 @@ describe('POST /bookings, зайняті місця', () => {
     const user = await registerAndLogin(ctx.app);
     await book(ctx.app, holder.token, { sessionId, seats: seats([1, 7], [1, 8]) });
 
-    const res = await book(ctx.app, user.token, { sessionId, seats: seats([1, 6], [1, 7], [1, 8]) });
+    const res = await book(ctx.app, user.token, {
+      sessionId, seats: seats([1, 6], [1, 7], [1, 8]),
+    });
 
     expect(res.status).toBe(409);
     const text = res.body.details.join(' | ');
@@ -318,7 +330,9 @@ describe('POST /bookings, конкурентні запити', () => {
     const users = [];
     for (let i = 0; i < 10; i += 1) users.push(await registerAndLogin(ctx.app));
 
-    const results = await Promise.all(users.map((u) => book(ctx.app, u.token, { sessionId, seats: seats([2, 4]) })));
+    const results = await Promise.all(users.map((u) => book(ctx.app, u.token, {
+      sessionId, seats: seats([2, 4]),
+    })));
 
     const statuses = results.map((r) => r.status);
     expect(statuses.filter((s) => s === 201)).toHaveLength(1);
@@ -334,7 +348,9 @@ describe('POST /bookings, конкурентні запити', () => {
     const a = await registerAndLogin(ctx.app);
     const b = await registerAndLogin(ctx.app);
     const c = await registerAndLogin(ctx.app);
-    await Promise.all([a, b].map((u) => book(ctx.app, u.token, { sessionId, seats: seats([2, 4]) })));
+    await Promise.all([a, b].map((u) => book(ctx.app, u.token, {
+      sessionId, seats: seats([2, 4]),
+    })));
 
     const late = await book(ctx.app, c.token, { sessionId, seats: seats([2, 4]) });
     const map = await seatMap(ctx.app, sessionId);
@@ -351,7 +367,9 @@ describe('POST /bookings, конкурентні запити', () => {
     for (let i = 0; i < 5; i += 1) users.push(await registerAndLogin(ctx.app));
 
     // Кожен просить спільне місце 1-1 і своє місце в ряду 2.
-    const results = await Promise.all(users.map((u, i) => book(ctx.app, u.token, { sessionId, seats: seats([1, 1], [2, i + 1]) })));
+    const results = await Promise.all(users.map((u, i) => book(ctx.app, u.token, {
+      sessionId, seats: seats([1, 1], [2, i + 1]),
+    })));
 
     const winners = results.filter((r) => r.status === 201);
     expect(winners).toHaveLength(1);
@@ -372,7 +390,9 @@ describe('POST /bookings, конкурентні запити', () => {
     const users = [];
     for (let i = 0; i < 10; i += 1) users.push(await registerAndLogin(s1.app));
 
-    const results = await Promise.all(users.map((u, i) => book(i % 2 ? s2.app : s1.app, u.token, { sessionId, seats: seats([2, 4]) })));
+    const results = await Promise.all(users.map((u, i) => book(i % 2 ? s2.app : s1.app, u.token, {
+      sessionId, seats: seats([2, 4]),
+    })));
 
     const statuses = results.map((r) => r.status);
     expect(statuses.filter((s) => s === 201)).toHaveLength(1);

@@ -1,4 +1,5 @@
-// Маршрути Sessions за docs/api/openapi.yaml (listSessions, getSessionSeatMap). Публічні, без токена.
+// Маршрути Sessions за docs/api/openapi.yaml (listSessions, getSessionSeatMap). Публічні, без
+// токена.
 const express = require('express');
 const { parseId, respond } = require('./helpers');
 

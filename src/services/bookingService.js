@@ -39,9 +39,13 @@ function requestErrors(body) {
   return [...details, ...seatErrors(body.seats)];
 }
 
-function createBookingService({ bookingsRepository, sessionsRepository, hallsRepository, logger, clock }) {
+function createBookingService({
+  bookingsRepository, sessionsRepository, hallsRepository, logger, clock,
+}) {
   function log(eventType, status, user, entityIds, reason = null) {
-    logger.log({ event_type: eventType, status, user_id: user.id, entity_ids: entityIds, reason });
+    logger.log({
+      event_type: eventType, status, user_id: user.id, entity_ids: entityIds, reason,
+    });
   }
 
   // Записує відмову в створенні бронювання і повертає помилку для відповіді.
@@ -72,34 +76,50 @@ function createBookingService({ bookingsRepository, sessionsRepository, hallsRep
     const outside = body.seats.filter((s) => s.row > hall.rowsCount || s.number > hall.seatsPerRow);
     if (!outside.length) return;
     const details = outside.map((s) => `${seatLabel(s)} поза схемою залу`);
-    throw rejectCreate(user, body, `Помилка валідації: ${details.join(', ')}`,
-      new ApiError(400, 'VALIDATION_ERROR', 'Місце поза схемою залу', details));
+    throw rejectCreate(
+      user,
+      body,
+      `Помилка валідації: ${details.join(', ')}`,
+      new ApiError(400, 'VALIDATION_ERROR', 'Місце поза схемою залу', details),
+    );
   }
 
   // Атомарний запис, зайняті місця перетворюються на 409 SEATS_TAKEN (REQ-F-009, REQ-F-010).
   function insertBooking(user, body, session, seats) {
     try {
-      return bookingsRepository.createBookingAtomic({ userId: user.id, sessionId: session.id, seats, createdAt: isoNow(clock) });
+      return bookingsRepository.createBookingAtomic({
+        userId: user.id, sessionId: session.id, seats, createdAt: isoNow(clock),
+      });
     } catch (err) {
       if (!(err instanceof SeatsTakenError)) throw err;
       const details = err.seats.map(seatLabel);
-      throw rejectCreate(user, body, `Місця зайняті: ${details.join('; ')}`,
-        new ApiError(409, 'SEATS_TAKEN', 'Одне або кілька місць уже зайняті, бронювання не створено', details));
+      throw rejectCreate(
+        user,
+        body,
+        `Місця зайняті: ${details.join('; ')}`,
+        new ApiError(409, 'SEATS_TAKEN', 'Одне або кілька місць уже зайняті, бронювання не створено', details),
+      );
     }
   }
 
   function createBooking(user, body = {}) {
     const details = requestErrors(body);
     if (details.length) {
-      throw rejectCreate(user, body, `Помилка валідації: ${details.join(', ')}`,
-        new ApiError(400, 'VALIDATION_ERROR', 'Бронювання має містити від 1 до 6 різних місць', details));
+      throw rejectCreate(
+        user,
+        body,
+        `Помилка валідації: ${details.join(', ')}`,
+        new ApiError(400, 'VALIDATION_ERROR', 'Бронювання має містити від 1 до 6 різних місць', details),
+      );
     }
     const session = findBookableSession(user, body);
     assertSeatsInHall(user, body, session);
 
     const seats = body.seats.map((s) => ({ row: s.row, number: s.number }));
     const bookingId = insertBooking(user, body, session, seats);
-    log(EVENT_TYPES.BOOKING_CREATED, STATUSES.SUCCESS, user, { sessionId: session.id, bookingId, seats });
+    log(EVENT_TYPES.BOOKING_CREATED, STATUSES.SUCCESS, user, {
+      sessionId: session.id, bookingId, seats,
+    });
     return bookingsRepository.findBookingById(bookingId);
   }
 
@@ -108,7 +128,8 @@ function createBookingService({ bookingsRepository, sessionsRepository, hallsRep
     return bookingsRepository.listBookingsByUser(user.id);
   }
 
-  // Бронювання має існувати і належати користувачу. Чуже дає 403 без розкриття даних (ADD-04, REQ-NF-004).
+  // Бронювання має існувати і належати користувачу. Чуже дає 403 без розкриття даних (ADD-04,
+  // REQ-NF-004).
   function findOwnBooking(user, bookingId) {
     const booking = isPositiveInt(bookingId) ? bookingsRepository.findBookingById(bookingId) : null;
     if (!booking) {
@@ -127,7 +148,9 @@ function createBookingService({ bookingsRepository, sessionsRepository, hallsRep
     // Повторне скасування повертає поточний стан без змін (REQ-F-014).
     if (booking.status === 'CANCELLED') return booking;
 
-    const entityIds = { bookingId: booking.id, sessionId: booking.session.id, seats: booking.seats };
+    const entityIds = {
+      bookingId: booking.id, sessionId: booking.session.id, seats: booking.seats,
+    };
     // Скасування дозволене лише до початку сеансу (REQ-F-012).
     if (hasStarted(booking.session, clock.now())) {
       log(EVENT_TYPES.BOOKING_CANCELLED, STATUSES.REJECTED, user, entityIds, 'Сеанс уже розпочався, скасування неможливе');

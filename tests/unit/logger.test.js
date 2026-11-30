@@ -26,18 +26,24 @@ describe('logger, структура запису (REQ-LOG-002)', () => {
     const filePath = tempLogPath();
     const logger = createLogger({ filePath, clock: createFakeClock(NOW) });
 
-    logger.log({ event_type: 'BOOKING_CREATED', status: 'SUCCESS', user_id: 15, entity_ids: { sessionId: 10, bookingId: 42 }, reason: null });
+    logger.log({
+      event_type: 'BOOKING_CREATED', status: 'SUCCESS', user_id: 15, entity_ids: { sessionId: 10, bookingId: 42 }, reason: null,
+    });
 
     const [entry] = readLogFile(filePath);
     for (const field of REQUIRED_FIELDS) expect(entry).toHaveProperty(field);
-    expect(entry).toMatchObject({ event_type: 'BOOKING_CREATED', status: 'SUCCESS', user_id: 15, entity_ids: { sessionId: 10, bookingId: 42 } });
+    expect(entry).toMatchObject({
+      event_type: 'BOOKING_CREATED', status: 'SUCCESS', user_id: 15, entity_ids: { sessionId: 10, bookingId: 42 },
+    });
   });
 
   test('[REQ-LOG-002][T-60] timestamp у форматі ISO-8601 UTC і береться з годинника', () => {
     const filePath = tempLogPath();
     const logger = createLogger({ filePath, clock: createFakeClock(NOW) });
 
-    logger.log({ event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: {} });
+    logger.log({
+      event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: {},
+    });
 
     const [entry] = readLogFile(filePath);
     expect(entry.timestamp).toMatch(ISO_UTC);
@@ -60,7 +66,9 @@ describe('logger, структура запису (REQ-LOG-002)', () => {
     const filePath = tempLogPath();
     const logger = createLogger({ filePath, clock: createFakeClock(NOW) });
 
-    logger.log({ event_type: 'SYSTEM_ERROR', status, user_id: null, entity_ids: {}, reason: 'x' });
+    logger.log({
+      event_type: 'SYSTEM_ERROR', status, user_id: null, entity_ids: {}, reason: 'x',
+    });
 
     expect(readLogFile(filePath)[0].status).toBe(status);
   });
@@ -81,8 +89,12 @@ describe('logger, структура запису (REQ-LOG-002)', () => {
     const filePath = tempLogPath();
     const logger = createLogger({ filePath, clock: createFakeClock(NOW) });
 
-    logger.log({ event_type: 'USER_REGISTERED', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 } });
-    logger.log({ event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 } });
+    logger.log({
+      event_type: 'USER_REGISTERED', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 },
+    });
+    logger.log({
+      event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 },
+    });
 
     const lines = fs.readFileSync(filePath, 'utf8').split('\n').filter((l) => l.trim());
     expect(lines).toHaveLength(2);
@@ -99,7 +111,9 @@ describe('logger, конфіденційні дані (REQ-LOG-003)', () => {
       event_type: 'USER_LOGIN',
       status: 'SUCCESS',
       user_id: 7,
-      entity_ids: { userId: 7, password: 'secret123', accessToken: 'tok-aaa111', nested: { token: 'tok-bbb222' } },
+      entity_ids: {
+        userId: 7, password: 'secret123', accessToken: 'tok-aaa111', nested: { token: 'tok-bbb222' },
+      },
       password: 'secret123',
       authorization: 'Bearer tok-ccc333',
     });
@@ -128,11 +142,17 @@ describe('logger, персистентність (REQ-LOG-004)', () => {
   test('[REQ-LOG-004][T-64] записи попереднього запуску доступні після перезапуску, новий запуск дописує, а не перезаписує', () => {
     const filePath = tempLogPath();
     const first = createLogger({ filePath, clock: createFakeClock(NOW) });
-    first.log({ event_type: 'USER_REGISTERED', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 } });
-    first.log({ event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 } });
+    first.log({
+      event_type: 'USER_REGISTERED', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 },
+    });
+    first.log({
+      event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: { userId: 1 },
+    });
 
     const second = createLogger({ filePath, clock: createFakeClock('2026-11-13T09:00:00.000Z') });
-    second.log({ event_type: 'USER_LOGIN', status: 'REJECTED', user_id: null, entity_ids: {}, reason: 'Невірний пароль' });
+    second.log({
+      event_type: 'USER_LOGIN', status: 'REJECTED', user_id: null, entity_ids: {}, reason: 'Невірний пароль',
+    });
 
     const entries = readLogFile(filePath);
     expect(entries.map((e) => e.event_type)).toEqual(['USER_REGISTERED', 'USER_LOGIN', 'USER_LOGIN']);
@@ -144,7 +164,9 @@ describe('logger, персистентність (REQ-LOG-004)', () => {
     const filePath = tempLogPath(path.join('nested', 'dir'));
     const logger = createLogger({ filePath, clock: createFakeClock(NOW) });
 
-    logger.log({ event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: {} });
+    logger.log({
+      event_type: 'USER_LOGIN', status: 'SUCCESS', user_id: 1, entity_ids: {},
+    });
 
     expect(fs.existsSync(filePath)).toBe(true);
   });

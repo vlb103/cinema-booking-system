@@ -1,4 +1,5 @@
-// Запуск тестів з позначкою стадії TDD у звіті прогону: npm run test:red | test:green | test:refactor
+// Запуск тестів з позначкою стадії TDD у звіті прогону: npm run test:red | test:green |
+// test:refactor
 const { spawnSync } = require('child_process');
 
 const stage = process.argv[2] || 'run';

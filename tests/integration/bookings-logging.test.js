@@ -1,9 +1,12 @@
 // Раунд 2. Логування бронювань і відмов.
-// Джерела: SRS REQ-LOG-001 (п.1 створення бронювання, п.4 відмови через зайнятість і бізнес-правила, п.5 збої),
-// REQ-LOG-002 (поля, entity_ids з сеансом, бронюванням і місцями), REQ-LOG-003, тікети T-58, T-60, T-62.
+// Джерела: SRS REQ-LOG-001 (п.1 створення бронювання, п.4 відмови через зайнятість і
+// бізнес-правила, п.5 збої), REQ-LOG-002 (поля, entity_ids з сеансом, бронюванням і місцями),
+// REQ-LOG-003, тікети T-58, T-60, T-62.
 const { TEST_NOW, createTestContext } = require('../helpers/testContext');
 const { registerAndLogin } = require('../helpers/api');
-const { seedBookableSession, book, myBookings, seats } = require('../helpers/bookings');
+const {
+  seedBookableSession, book, myBookings, seats,
+} = require('../helpers/bookings');
 
 const REQUIRED_FIELDS = ['timestamp', 'event_type', 'status', 'user_id', 'entity_ids', 'reason'];
 
@@ -79,7 +82,9 @@ describe('Логування створення бронювань', () => {
     const users = [];
     for (let i = 0; i < 10; i += 1) users.push(await registerAndLogin(ctx.app));
 
-    await Promise.all(users.map((u) => book(ctx.app, u.token, { sessionId, seats: seats([2, 4]) })));
+    await Promise.all(users.map((u) => book(ctx.app, u.token, {
+      sessionId, seats: seats([2, 4]),
+    })));
 
     expect(events(ctx, 'BOOKING_CREATED', 'SUCCESS')).toHaveLength(1);
     expect(events(ctx, 'BOOKING_CREATED', 'REJECTED')).toHaveLength(9);

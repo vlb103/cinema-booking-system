@@ -27,7 +27,9 @@ const { createAdminRouter } = require('./routes/admin');
  * @param {string} [deps.logFilePath]
  * @param {{email: string, password: string}} [deps.admin] початковий адміністратор
  */
-function createApp({ db, clock = systemClock, logFilePath = config.logFilePath, admin = config.admin } = {}) {
+function createApp({
+  db, clock = systemClock, logFilePath = config.logFilePath, admin = config.admin,
+} = {}) {
   const logger = createLogger({ filePath: logFilePath, clock });
 
   const usersRepository = createUsersRepository(db);
@@ -37,9 +39,15 @@ function createApp({ db, clock = systemClock, logFilePath = config.logFilePath, 
   const bookingsRepository = createBookingsRepository(db);
 
   const authService = createAuthService({ usersRepository, logger, clock });
-  const catalogService = createCatalogService({ sessionsRepository, hallsRepository, bookingsRepository, logger, clock });
-  const adminService = createAdminService({ filmsRepository, hallsRepository, sessionsRepository, logger, clock });
-  const bookingService = createBookingService({ bookingsRepository, sessionsRepository, hallsRepository, logger, clock });
+  const catalogService = createCatalogService({
+    sessionsRepository, hallsRepository, bookingsRepository, logger, clock,
+  });
+  const adminService = createAdminService({
+    filmsRepository, hallsRepository, sessionsRepository, logger, clock,
+  });
+  const bookingService = createBookingService({
+    bookingsRepository, sessionsRepository, hallsRepository, logger, clock,
+  });
   const auth = createAuthMiddleware({ authService, logger });
 
   authService.ensureInitialAdmin(admin);
@@ -47,7 +55,9 @@ function createApp({ db, clock = systemClock, logFilePath = config.logFilePath, 
   const app = express();
   app.use(express.json());
 
-  const deps = { authService, catalogService, adminService, bookingService, auth };
+  const deps = {
+    authService, catalogService, adminService, bookingService, auth,
+  };
   const api = express.Router();
   api.use('/auth', createAuthRouter(deps));
   api.use('/sessions', createSessionsRouter(deps));

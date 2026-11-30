@@ -6,12 +6,18 @@ const { insertFilm, insertHall, insertSession } = require('./fixtures');
 const HOUR = 60 * 60 * 1000;
 
 // Фільм, зал 3 ряди по 8 місць, активний сеанс через 2 години після now.
-function seedBookableSession(db, now, { rowsCount = 3, seatsPerRow = 8, startOffsetMs = 2 * HOUR, status = 'ACTIVE', cancellationReason = null } = {}) {
+function seedBookableSession(db, now, {
+  rowsCount = 3, seatsPerRow = 8, startOffsetMs = 2 * HOUR, status = 'ACTIVE', cancellationReason = null,
+} = {}) {
   const filmId = insertFilm(db, { title: 'Interstellar' });
   const hallId = insertHall(db, { name: 'Зал 2', rowsCount, seatsPerRow });
   const startTime = new Date(new Date(now).getTime() + startOffsetMs).toISOString();
-  const sessionId = insertSession(db, { filmId, hallId, startTime, status, cancellationReason });
-  return { filmId, hallId, sessionId, startTime };
+  const sessionId = insertSession(db, {
+    filmId, hallId, startTime, status, cancellationReason,
+  });
+  return {
+    filmId, hallId, sessionId, startTime,
+  };
 }
 
 function book(app, token, body) {
@@ -44,4 +50,6 @@ function count(db, sql, ...params) {
   return db.prepare(sql).get(...params).n;
 }
 
-module.exports = { HOUR, seedBookableSession, book, myBookings, seatMap, seatStatus, seats, count };
+module.exports = {
+  HOUR, seedBookableSession, book, myBookings, seatMap, seatStatus, seats, count,
+};

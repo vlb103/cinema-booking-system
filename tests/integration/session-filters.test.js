@@ -1,7 +1,8 @@
 // Адендум фільтрів афіші, тікет T-82. Фільтри date і filmId у GET /sessions.
 // Джерела: spec/addendum-session-filters.md (REQ-F-021, REQ-F-022, REQ-F-023, ADD-14..ADD-19,
 // BDD-сценарії 7..12, випадки P-19..P-30, B-01..B-07, N-34..N-43, L-01..L-05),
-// docs/api/openapi.yaml 1.1.0 (listSessions, параметри SessionDateFilter і FilmIdFilter, відповідь 400).
+// docs/api/openapi.yaml 1.1.0 (listSessions, параметри SessionDateFilter і FilmIdFilter, відповідь
+// 400).
 // Поточний час у тестах 2026-11-12T12:00:00Z (TEST_NOW).
 const request = require('supertest');
 const { API, createTestContext, TEST_ADMIN } = require('../helpers/testContext');
@@ -10,7 +11,7 @@ const { insertFilm, insertHall, insertSession } = require('../helpers/fixtures')
 
 const LOG_FIELDS = ['timestamp', 'event_type', 'status', 'user_id', 'entity_ids', 'reason'];
 
-function afisha(app, query = '', token) {
+function afisha(app, query = '', token = null) {
   const req = request(app).get(`${API}/sessions${query}`);
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
 }
@@ -25,8 +26,12 @@ function setup() {
   const interstellar = insertFilm(ctx.db, { title: 'Interstellar', durationMinutes: 169 });
   const matrix = insertFilm(ctx.db, { title: 'The Matrix', durationMinutes: 136 });
   const hallId = insertHall(ctx.db, { name: 'Зал 2', rowsCount: 3, seatsPerRow: 8 });
-  const add = (startTime, filmId = interstellar, extra = {}) => insertSession(ctx.db, { filmId, hallId, startTime, ...extra });
-  return { ctx, interstellar, matrix, hallId, add };
+  const add = (startTime, filmId = interstellar, extra = {}) => insertSession(ctx.db, {
+    filmId, hallId, startTime, ...extra,
+  });
+  return {
+    ctx, interstellar, matrix, hallId, add,
+  };
 }
 
 function expectValidationError(res, param) {
@@ -52,7 +57,9 @@ describe('BDD-сценарії адендуму', () => {
   });
 
   test('[REQ-F-022][P-20] BDD-сценарій 8, афіша за фільмом повертає лише сеанси цього фільму', async () => {
-    const { ctx, add, interstellar, matrix } = setup();
+    const {
+      ctx, add, interstellar, matrix,
+    } = setup();
     const i1 = add('2026-11-13T10:00:00Z', interstellar);
     const i2 = add('2026-11-14T18:00:00Z', interstellar);
     add('2026-11-13T20:00:00Z', matrix);
@@ -66,7 +73,9 @@ describe('BDD-сценарії адендуму', () => {
   });
 
   test('[REQ-F-023][P-21] BDD-сценарій 9, дата і фільм разом дають перетин умов', async () => {
-    const { ctx, add, interstellar, matrix } = setup();
+    const {
+      ctx, add, interstellar, matrix,
+    } = setup();
     const target = add('2026-11-13T10:00:00Z', interstellar);
     add('2026-11-14T10:00:00Z', interstellar);
     add('2026-11-13T12:00:00Z', matrix);
@@ -79,7 +88,9 @@ describe('BDD-сценарії адендуму', () => {
   });
 
   test('[REQ-F-023][REQ-F-001][P-22] BDD-сценарій 10, без фільтрів афіша така сама, як у версії 1.0.0', async () => {
-    const { ctx, add, interstellar, matrix } = setup();
+    const {
+      ctx, add, interstellar, matrix,
+    } = setup();
     const a = add('2026-11-13T10:00:00Z', interstellar);
     const b = add('2026-11-15T19:00:00Z', matrix);
     add('2026-11-14T10:00:00Z', interstellar, { status: 'CANCELLED', cancellationReason: 'Аварія' });
@@ -122,7 +133,7 @@ describe('BDD-сценарії адендуму', () => {
 
 describe('Позитивні випадки', () => {
   test.each([
-    ['[REQ-F-021][P-23] дата без сеансів', (f) => '?date=2026-12-31'],
+    ['[REQ-F-021][P-23] дата без сеансів', () => '?date=2026-12-31'],
     ['[REQ-F-022][P-24] фільм без актуальних сеансів', (f) => `?filmId=${f.matrix}`],
     ['[REQ-F-022][P-25] неіснуючий фільм, 200 а не 404', () => '?filmId=9999'],
     ['[REQ-F-021][ADD-16][P-26] минула дата, порожній список а не помилка', () => '?date=2026-11-01'],
@@ -152,7 +163,9 @@ describe('Позитивні випадки', () => {
   });
 
   test('[REQ-F-021][REQ-F-022][§2.2][P-28] фільтри з токеном USER і ADMIN працюють так само, як без токена', async () => {
-    const { ctx, add, interstellar, matrix } = setup();
+    const {
+      ctx, add, interstellar, matrix,
+    } = setup();
     const target = add('2026-11-13T10:00:00Z', interstellar);
     add('2026-11-13T12:00:00Z', matrix);
     const user = await registerAndLogin(ctx.app);
@@ -181,7 +194,9 @@ describe('Позитивні випадки', () => {
   });
 
   test('[REQ-F-023][ADD-19][P-30] відфільтровані сеанси впорядковані за зростанням часу початку', async () => {
-    const { ctx, add, interstellar, matrix } = setup();
+    const {
+      ctx, add, interstellar, matrix,
+    } = setup();
     const late = add('2026-11-15T20:00:00Z', interstellar);
     add('2026-11-13T09:00:00Z', matrix);
     const early = add('2026-11-13T10:00:00Z', interstellar);
@@ -219,7 +234,9 @@ describe('Граничні випадки', () => {
   });
 
   test('[REQ-F-022][B-05] мінімальний filmId=1 приймається', async () => {
-    const { ctx, add, interstellar, matrix } = setup();
+    const {
+      ctx, add, interstellar, matrix,
+    } = setup();
     expect(interstellar).toBe(1);
     const target = add('2026-11-13T10:00:00Z', interstellar);
     add('2026-11-13T12:00:00Z', matrix);

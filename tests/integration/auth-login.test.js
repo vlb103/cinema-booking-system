@@ -63,7 +63,7 @@ describe('POST /auth/login (loginUser)', () => {
       const ctx = createTestContext();
       await login(ctx.app, TEST_ADMIN);
 
-      const n = ctx.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'ADMIN'").get().n;
+      const { n } = ctx.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'ADMIN'").get();
 
       expect(n).toBe(1);
     });

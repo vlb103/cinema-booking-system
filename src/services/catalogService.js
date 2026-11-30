@@ -1,5 +1,6 @@
 // Публічна афіша і схема залу (REQ-F-001, REQ-F-002, REQ-F-013, ADD-12).
-// Фільтри афіші за датою і фільмом (REQ-F-021..REQ-F-023, ADD-14..ADD-19, spec/addendum-session-filters.md).
+// Фільтри афіші за датою і фільмом (REQ-F-021..REQ-F-023, ADD-14..ADD-19,
+// spec/addendum-session-filters.md).
 const { ApiError } = require('../errors');
 const { isoNow } = require('../clock');
 const { toFilm } = require('../db/repositories/filmsRepository');
@@ -47,7 +48,8 @@ function givenFilters(query) {
 }
 
 function toCriteria(query) {
-  return Object.assign({}, ...givenFilters(query).map((name) => FILTER_RULES[name].toCriteria(query[name])));
+  const parts = givenFilters(query).map((name) => FILTER_RULES[name].toCriteria(query[name]));
+  return Object.assign({}, ...parts);
 }
 
 function toSessionListItem(r) {
@@ -55,13 +57,21 @@ function toSessionListItem(r) {
     id: r.id,
     startTime: r.start_time,
     status: r.status,
-    film: toFilm({ id: r.film_id, title: r.title, duration_minutes: r.duration_minutes, description: r.description }),
+    film: toFilm({
+      id: r.film_id,
+      title: r.title,
+      duration_minutes: r.duration_minutes,
+      description: r.description,
+    }),
     hall: { id: r.hall_id, name: r.hall_name },
   };
 }
 
-function createCatalogService({ sessionsRepository, hallsRepository, bookingsRepository, logger, clock }) {
-  // Некоректний фільтр відхиляє весь запит з 400 і пишеться в лог як SESSIONS_LISTED REJECTED (ADD-17, ADD-18).
+function createCatalogService({
+  sessionsRepository, hallsRepository, bookingsRepository, logger, clock,
+}) {
+  // Некоректний фільтр відхиляє весь запит з 400 і пишеться в лог як SESSIONS_LISTED REJECTED
+  // (ADD-17, ADD-18).
   function validateFilters(query) {
     const given = givenFilters(query);
     const details = given.map((name) => filterError(name, query[name])).filter(Boolean);
@@ -79,7 +89,9 @@ function createCatalogService({ sessionsRepository, hallsRepository, bookingsRep
   // Без фільтрів поведінка як у версії 1.0.0, успішний перегляд не логується (REQ-F-023, ADD-18).
   function listSessions(query = {}) {
     validateFilters(query);
-    return sessionsRepository.listUpcomingActiveSessions(isoNow(clock), toCriteria(query)).map(toSessionListItem);
+    return sessionsRepository
+      .listUpcomingActiveSessions(isoNow(clock), toCriteria(query))
+      .map(toSessionListItem);
   }
 
   function getSeatMap(sessionId) {
@@ -87,7 +99,9 @@ function createCatalogService({ sessionsRepository, hallsRepository, bookingsRep
     if (!session) throw new ApiError(404, 'NOT_FOUND', 'Сеанс не знайдено');
     const hall = hallsRepository.findHallById(session.hallId);
     const seats = buildSeatGrid(hall, bookingsRepository.listTakenSeats(session.id));
-    return { sessionId: session.id, sessionStatus: session.status, hall, seats };
+    return {
+      sessionId: session.id, sessionStatus: session.status, hall, seats,
+    };
   }
 
   return { listSessions, getSeatMap };

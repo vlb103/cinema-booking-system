@@ -5,7 +5,9 @@
 const { TEST_NOW, createTestContext } = require('../helpers/testContext');
 const { registerAndLogin } = require('../helpers/api');
 const { insertBooking } = require('../helpers/fixtures');
-const { seedBookableSession, book, myBookings, seats } = require('../helpers/bookings');
+const {
+  seedBookableSession, book, myBookings, seats,
+} = require('../helpers/bookings');
 
 describe('GET /bookings (listMyBookings)', () => {
   test('[REQ-F-020][P-07] користувач без бронювань отримує 200 і порожній масив', async () => {
@@ -34,7 +36,9 @@ describe('GET /bookings (listMyBookings)', () => {
       id: created.body.id,
       userId: user.id,
       status: 'ACTIVE',
-      session: { id: sessionId, status: 'ACTIVE', filmTitle: 'Interstellar', hallName: 'Зал 2' },
+      session: {
+        id: sessionId, status: 'ACTIVE', filmTitle: 'Interstellar', hallName: 'Зал 2',
+      },
       cancelledAt: null,
       cancellationReason: null,
     });
@@ -89,7 +93,9 @@ describe('GET /bookings (listMyBookings)', () => {
     const ctx = createTestContext();
     const { sessionId } = seedBookableSession(ctx.db, TEST_NOW);
     const user = await registerAndLogin(ctx.app);
-    insertBooking(ctx.db, { userId: user.id, sessionId, seats: seats([3, 3]), status: 'CANCELLED' });
+    insertBooking(ctx.db, {
+      userId: user.id, sessionId, seats: seats([3, 3]), status: 'CANCELLED',
+    });
 
     const res = await myBookings(ctx.app, user.token);
 
@@ -107,14 +113,18 @@ describe('GET /bookings (listMyBookings)', () => {
     const reason = 'Аварійне відключення живлення';
     const { sessionId } = seedBookableSession(ctx.db, TEST_NOW, { status: 'CANCELLED', cancellationReason: reason });
     const user = await registerAndLogin(ctx.app);
-    const bookingId = insertBooking(ctx.db, { userId: user.id, sessionId, seats: seats([4, 7]), status: 'CANCELLED' });
+    const bookingId = insertBooking(ctx.db, {
+      userId: user.id, sessionId, seats: seats([4, 7]), status: 'CANCELLED',
+    });
     ctx.db.prepare('UPDATE bookings SET cancellation_reason = ? WHERE id = ?').run(reason, bookingId);
 
     const res = await myBookings(ctx.app, user.token);
 
     expect(res.status).toBe(200);
     expect(res).toSatisfyApiSpec();
-    expect(res.body[0]).toMatchObject({ id: bookingId, status: 'CANCELLED', cancellationReason: reason, session: { id: sessionId, status: 'CANCELLED' } });
+    expect(res.body[0]).toMatchObject({
+      id: bookingId, status: 'CANCELLED', cancellationReason: reason, session: { id: sessionId, status: 'CANCELLED' },
+    });
   });
 
   test('[REQ-F-020] кабінет не змінює стан, повторний запит повертає те саме', async () => {

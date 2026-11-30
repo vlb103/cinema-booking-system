@@ -2,10 +2,13 @@
 // Джерела: SRS REQ-F-003, REQ-F-006, REQ-NF-003, REQ-NF-005, матриця RBAC §2.2, ADD-01, ADD-10,
 // openapi (глобальний bearerAuth, відповіді Unauthorized і Forbidden),
 // сценарії N-01, N-02, N-03, N-12, N-23, N-24, тікети T-10, T-16, T-18.
-// Тут перевіряється лише доступ. Бізнес-логіку бронювань і адмін-операцій перевіряють наступні раунди.
+// Тут перевіряється лише доступ. Бізнес-логіку бронювань і адмін-операцій перевіряють наступні
+// раунди.
 const request = require('supertest');
 const { API, TEST_ADMIN, createTestContext } = require('../helpers/testContext');
-const { register, registerAndLogin, loginAs, uniqueEmail } = require('../helpers/api');
+const {
+  register, registerAndLogin, loginAs, uniqueEmail,
+} = require('../helpers/api');
 
 // Усі захищені операції openapi.yaml з коректним тілом, щоб відмова була саме через доступ.
 const BOOKING_OPS = [
@@ -105,8 +108,12 @@ describe('Ролі (RBAC)', () => {
     const user = await registerAndLogin(ctx.app);
 
     const res = await call(
-      ctx.app, 'post', '/admin/films',
-      { title: 'The Matrix', durationMinutes: 136, role: 'ADMIN', userRole: 'ADMIN' },
+      ctx.app,
+      'post',
+      '/admin/films',
+      {
+        title: 'The Matrix', durationMinutes: 136, role: 'ADMIN', userRole: 'ADMIN',
+      },
       { Authorization: `Bearer ${user.token}`, 'X-Role': 'ADMIN', 'X-User-Role': 'ADMIN' },
     );
 

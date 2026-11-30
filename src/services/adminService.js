@@ -2,7 +2,9 @@
 const { ApiError } = require('../errors');
 const { isoNow } = require('../clock');
 const { EVENT_TYPES, STATUSES } = require('../logging/events');
-const { isPositiveInt, isText, isDateTime, pick, missing } = require('./validation');
+const {
+  isPositiveInt, isText, isDateTime, pick, missing,
+} = require('./validation');
 
 const FILM_FIELDS = ['title', 'durationMinutes', 'description'];
 const SESSION_FIELDS = ['filmId', 'hallId', 'startTime'];
@@ -30,9 +32,13 @@ function partialUpdateErrors(fields, fieldErrors) {
   return Object.keys(fields).length ? fieldErrors(fields) : ['тіло запиту: потрібне хоча б одне поле'];
 }
 
-function createAdminService({ filmsRepository, hallsRepository, sessionsRepository, logger, clock }) {
+function createAdminService({
+  filmsRepository, hallsRepository, sessionsRepository, logger, clock,
+}) {
   function audit(user, eventType, status, entityIds, reason = null) {
-    logger.log({ event_type: eventType, status, user_id: user.id, entity_ids: entityIds, reason });
+    logger.log({
+      event_type: eventType, status, user_id: user.id, entity_ids: entityIds, reason,
+    });
   }
 
   function validationError(user, eventType, entityIds, details) {
@@ -64,7 +70,9 @@ function createAdminService({ filmsRepository, hallsRepository, sessionsReposito
       throw notFound(user, EVENT_TYPES.FILM_UPDATED, { filmId }, 'Фільм');
     }
     const film = filmsRepository.updateFilm(filmId, fields);
-    audit(user, EVENT_TYPES.FILM_UPDATED, STATUSES.SUCCESS, { filmId, fields: Object.keys(fields) });
+    audit(user, EVENT_TYPES.FILM_UPDATED, STATUSES.SUCCESS, {
+      filmId, fields: Object.keys(fields),
+    });
     return film;
   }
 
@@ -84,7 +92,8 @@ function createAdminService({ filmsRepository, hallsRepository, sessionsReposito
 
   // Сеанси
 
-  // Сеанс має існувати (інакше 404) і не бути скасованим (інакше 409 SESSION_ALREADY_CANCELLED, ADD-11).
+  // Сеанс має існувати (інакше 404) і не бути скасованим (інакше 409 SESSION_ALREADY_CANCELLED,
+  // ADD-11).
   function requireActiveSession(user, eventType, sessionId, cancelledMessage) {
     const ids = { sessionId };
     const session = isPositiveInt(sessionId) ? sessionsRepository.findSessionById(sessionId) : null;
@@ -113,10 +122,17 @@ function createAdminService({ filmsRepository, hallsRepository, sessionsReposito
     const fields = pick(body, SESSION_FIELDS);
     const details = [...missing(fields, SESSION_FIELDS), ...sessionFieldErrors(fields)];
     if (details.length) throw validationError(user, EVENT_TYPES.SESSION_CREATED, {}, details);
-    checkRefs(user, EVENT_TYPES.SESSION_CREATED, { filmId: fields.filmId, hallId: fields.hallId }, fields);
+    checkRefs(
+      user,
+      EVENT_TYPES.SESSION_CREATED,
+      { filmId: fields.filmId, hallId: fields.hallId },
+      fields,
+    );
     // Перетин сеансів в одному залі у версії 1 не перевіряється (ADD-08).
     const session = sessionsRepository.createSession(normalize(fields));
-    audit(user, EVENT_TYPES.SESSION_CREATED, STATUSES.SUCCESS, { sessionId: session.id, filmId: session.filmId, hallId: session.hallId });
+    audit(user, EVENT_TYPES.SESSION_CREATED, STATUSES.SUCCESS, {
+      sessionId: session.id, filmId: session.filmId, hallId: session.hallId,
+    });
     return session;
   }
 
@@ -133,11 +149,14 @@ function createAdminService({ filmsRepository, hallsRepository, sessionsReposito
       audit(user, EVENT_TYPES.SESSION_UPDATED, STATUSES.REJECTED, ids, 'На сеанс є активні бронювання, зміна заблокована');
       throw new ApiError(409, 'SESSION_HAS_ACTIVE_BOOKINGS', 'На сеанс є активні бронювання, зміна заблокована');
     }
-    audit(user, EVENT_TYPES.SESSION_UPDATED, STATUSES.SUCCESS, { sessionId, fields: Object.keys(fields) });
+    audit(user, EVENT_TYPES.SESSION_UPDATED, STATUSES.SUCCESS, {
+      sessionId, fields: Object.keys(fields),
+    });
     return result.session;
   }
 
-  // Явне скасування сеансу з обов'язковою причиною і каскадом на бронювання (REQ-F-018, REQ-F-019, ADD-11).
+  // Явне скасування сеансу з обов'язковою причиною і каскадом на бронювання (REQ-F-018, REQ-F-019,
+  // ADD-11).
   function cancelSession(user, sessionId, body = {}) {
     const ids = { sessionId };
     const { reason } = body;
@@ -145,8 +164,16 @@ function createAdminService({ filmsRepository, hallsRepository, sessionsReposito
       throw validationError(user, EVENT_TYPES.SESSION_CANCELLED, ids, [`reason: непорожній рядок до ${REASON_MAX} символів`]);
     }
     requireActiveSession(user, EVENT_TYPES.SESSION_CANCELLED, sessionId, 'Сеанс уже скасовано');
-    const result = sessionsRepository.cancelSessionCascade({ sessionId, reason, cancelledAt: isoNow(clock) });
-    audit(user, EVENT_TYPES.SESSION_CANCELLED, STATUSES.SUCCESS, { sessionId, bookingIds: result.bookingIds }, reason);
+    const result = sessionsRepository.cancelSessionCascade({
+      sessionId, reason, cancelledAt: isoNow(clock),
+    });
+    audit(
+      user,
+      EVENT_TYPES.SESSION_CANCELLED,
+      STATUSES.SUCCESS,
+      { sessionId, bookingIds: result.bookingIds },
+      reason,
+    );
     return { session: result.session, cancelledBookingsCount: result.bookingIds.length };
   }
 

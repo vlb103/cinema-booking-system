@@ -33,7 +33,9 @@ function readLogRaw(logFilePath) {
 
 function createTestContext({ now = TEST_NOW, logFilePath = tempLogFile(), db = openDatabase(':memory:') } = {}) {
   const clock = createFakeClock(now);
-  const app = createApp({ db, clock, logFilePath, admin: TEST_ADMIN });
+  const app = createApp({
+    db, clock, logFilePath, admin: TEST_ADMIN,
+  });
   return {
     app,
     db,
@@ -44,4 +46,6 @@ function createTestContext({ now = TEST_NOW, logFilePath = tempLogFile(), db = o
   };
 }
 
-module.exports = { API, TEST_NOW, TEST_ADMIN, createTestContext, tempLogFile, readLog, readLogRaw };
+module.exports = {
+  API, TEST_NOW, TEST_ADMIN, createTestContext, tempLogFile, readLog, readLogRaw,
+};

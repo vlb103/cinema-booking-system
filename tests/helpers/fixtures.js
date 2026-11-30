@@ -10,9 +10,12 @@ function insertHall(db, { name = 'Зал 2', rowsCount = 2, seatsPerRow = 3 } = 
     .run(name, rowsCount, seatsPerRow).lastInsertRowid);
 }
 
-function insertSession(db, { filmId, hallId, startTime, status = 'ACTIVE', cancellationReason = null }) {
+function insertSession(db, {
+  filmId, hallId, startTime, status = 'ACTIVE', cancellationReason = null,
+}) {
   return Number(db.prepare('INSERT INTO sessions (film_id, hall_id, start_time, status, cancellation_reason) VALUES (?, ?, ?, ?, ?)')
-    .run(filmId, hallId, new Date(startTime).toISOString(), status, cancellationReason).lastInsertRowid);
+    .run(filmId, hallId, new Date(startTime).toISOString(), status, cancellationReason)
+    .lastInsertRowid);
 }
 
 function insertUser(db, { email = `user${Date.now()}${Math.random()}@example.com`, role = 'USER' } = {}) {
@@ -20,7 +23,9 @@ function insertUser(db, { email = `user${Date.now()}${Math.random()}@example.com
     .run(email, 'fixture-hash', role, new Date().toISOString()).lastInsertRowid);
 }
 
-function insertBooking(db, { userId, sessionId, seats, status = 'ACTIVE' }) {
+function insertBooking(db, {
+  userId, sessionId, seats, status = 'ACTIVE',
+}) {
   const bookingId = Number(db.prepare('INSERT INTO bookings (user_id, session_id, status, created_at, cancelled_at) VALUES (?, ?, ?, ?, ?)')
     .run(userId, sessionId, status, new Date().toISOString(), status === 'CANCELLED' ? new Date().toISOString() : null).lastInsertRowid);
   const seat = db.prepare('INSERT INTO booking_seats (booking_id, session_id, seat_row, seat_number, active) VALUES (?, ?, ?, ?, ?)');
@@ -34,7 +39,11 @@ function seedBasicSession(db, now) {
   const hallId = insertHall(db);
   const startTime = new Date(new Date(now).getTime() + 60 * 60 * 1000).toISOString();
   const sessionId = insertSession(db, { filmId, hallId, startTime });
-  return { filmId, hallId, sessionId, startTime };
+  return {
+    filmId, hallId, sessionId, startTime,
+  };
 }
 
-module.exports = { insertFilm, insertHall, insertSession, insertUser, insertBooking, seedBasicSession };
+module.exports = {
+  insertFilm, insertHall, insertSession, insertUser, insertBooking, seedBasicSession,
+};

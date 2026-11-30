@@ -3,7 +3,9 @@
 // сценарії P-01, P-02, N-17 з docs/api/scenarios.md, тікети T-06, T-08.
 const request = require('supertest');
 const { API, TEST_NOW, createTestContext } = require('../helpers/testContext');
-const { insertFilm, insertHall, insertSession, insertUser, insertBooking, seedBasicSession } = require('../helpers/fixtures');
+const {
+  insertFilm, insertHall, insertSession, insertUser, insertBooking, seedBasicSession,
+} = require('../helpers/fixtures');
 
 const HOUR = 60 * 60 * 1000;
 const at = (offsetMs) => new Date(new Date(TEST_NOW).getTime() + offsetMs).toISOString();
@@ -24,7 +26,9 @@ describe('GET /sessions (listSessions)', () => {
     expect(item).toMatchObject({
       id: sessionId,
       status: 'ACTIVE',
-      film: { id: filmId, title: 'Interstellar', durationMinutes: 169, description: 'Про космос' },
+      film: {
+        id: filmId, title: 'Interstellar', durationMinutes: 169, description: 'Про космос',
+      },
       hall: { id: hallId, name: 'Зал 2' },
     });
     expect(new Date(item.startTime).toISOString()).toBe(at(2 * HOUR));
@@ -64,7 +68,9 @@ describe('GET /sessions (listSessions)', () => {
     const filmId = insertFilm(ctx.db);
     const hallId = insertHall(ctx.db);
     const active = insertSession(ctx.db, { filmId, hallId, startTime: at(2 * HOUR) });
-    insertSession(ctx.db, { filmId, hallId, startTime: at(3 * HOUR), status: 'CANCELLED', cancellationReason: 'Аварія' });
+    insertSession(ctx.db, {
+      filmId, hallId, startTime: at(3 * HOUR), status: 'CANCELLED', cancellationReason: 'Аварія',
+    });
 
     const res = await request(ctx.app).get(`${API}/sessions`);
 
@@ -125,7 +131,9 @@ describe('GET /sessions/{sessionId}/seats (getSessionSeatMap)', () => {
     expect(res.body).toMatchObject({
       sessionId,
       sessionStatus: 'ACTIVE',
-      hall: { id: hallId, name: 'Зал 2', rowsCount: 2, seatsPerRow: 3, capacity: 6 },
+      hall: {
+        id: hallId, name: 'Зал 2', rowsCount: 2, seatsPerRow: 3, capacity: 6,
+      },
     });
     const seats = res.body.seats.map((s) => `${s.row}-${s.number}`).sort();
     expect(seats).toEqual(['1-1', '1-2', '1-3', '2-1', '2-2', '2-3']);
@@ -136,7 +144,9 @@ describe('GET /sessions/{sessionId}/seats (getSessionSeatMap)', () => {
     const ctx = createTestContext();
     const { sessionId } = seedBasicSession(ctx.db, TEST_NOW);
     const userId = insertUser(ctx.db);
-    insertBooking(ctx.db, { userId, sessionId, seats: [{ row: 1, number: 3 }, { row: 2, number: 2 }] });
+    insertBooking(ctx.db, {
+      userId, sessionId, seats: [{ row: 1, number: 3 }, { row: 2, number: 2 }],
+    });
 
     const res = await request(ctx.app).get(`${API}/sessions/${sessionId}/seats`);
 
@@ -151,7 +161,9 @@ describe('GET /sessions/{sessionId}/seats (getSessionSeatMap)', () => {
     const ctx = createTestContext();
     const { sessionId } = seedBasicSession(ctx.db, TEST_NOW);
     const userId = insertUser(ctx.db);
-    insertBooking(ctx.db, { userId, sessionId, seats: [{ row: 1, number: 1 }], status: 'CANCELLED' });
+    insertBooking(ctx.db, {
+      userId, sessionId, seats: [{ row: 1, number: 1 }], status: 'CANCELLED',
+    });
 
     const res = await request(ctx.app).get(`${API}/sessions/${sessionId}/seats`);
 
@@ -190,7 +202,9 @@ describe('GET /sessions/{sessionId}/seats (getSessionSeatMap)', () => {
     const ctx = createTestContext();
     const filmId = insertFilm(ctx.db);
     const hallId = insertHall(ctx.db);
-    const sessionId = insertSession(ctx.db, { filmId, hallId, startTime: at(2 * HOUR), status: 'CANCELLED', cancellationReason: 'Аварія' });
+    const sessionId = insertSession(ctx.db, {
+      filmId, hallId, startTime: at(2 * HOUR), status: 'CANCELLED', cancellationReason: 'Аварія',
+    });
 
     const res = await request(ctx.app).get(`${API}/sessions/${sessionId}/seats`);
 

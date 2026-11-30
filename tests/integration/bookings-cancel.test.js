@@ -5,7 +5,9 @@
 // Анонім (401) для cancelBooking перевіряється в rbac.test.js раунду 1.
 const { TEST_NOW, createTestContext } = require('../helpers/testContext');
 const { registerAndLogin } = require('../helpers/api');
-const { HOUR, seedBookableSession, book, myBookings, seatMap, seatStatus, seats } = require('../helpers/bookings');
+const {
+  HOUR, seedBookableSession, book, myBookings, seatMap, seatStatus, seats,
+} = require('../helpers/bookings');
 const { adminLogin, cancelBooking } = require('../helpers/admin');
 
 // Сеанс через 2 години, користувач з активним бронюванням на задані місця.
@@ -13,9 +15,13 @@ async function setup(seatList = seats([1, 1], [1, 2])) {
   const ctx = createTestContext();
   const session = seedBookableSession(ctx.db, TEST_NOW);
   const user = await registerAndLogin(ctx.app);
-  const created = await book(ctx.app, user.token, { sessionId: session.sessionId, seats: seatList });
+  const created = await book(ctx.app, user.token, {
+    sessionId: session.sessionId, seats: seatList,
+  });
   expect(created.status).toBe(201);
-  return { ctx, user, session, booking: created.body };
+  return {
+    ctx, user, session, booking: created.body,
+  };
 }
 
 const bookingRow = (db, id) => db.prepare('SELECT status, cancelled_at, cancellation_reason FROM bookings WHERE id = ?').get(id);
@@ -29,13 +35,17 @@ describe('POST /bookings/{bookingId}/cancel, позитивні випадки',
 
     expect(res.status).toBe(200);
     expect(res).toSatisfyApiSpec();
-    expect(res.body).toMatchObject({ id: booking.id, userId: user.id, status: 'CANCELLED', cancellationReason: null });
+    expect(res.body).toMatchObject({
+      id: booking.id, userId: user.id, status: 'CANCELLED', cancellationReason: null,
+    });
     expect(new Date(res.body.cancelledAt).toISOString()).toBe(ctx.clock.now().toISOString());
     expect(bookingRow(ctx.db, booking.id).status).toBe('CANCELLED');
   });
 
   test('[REQ-F-013][P-08] після скасування всі місця одразу вільні у схемі залу', async () => {
-    const { ctx, user, booking, session } = await setup(seats([2, 3], [2, 4], [2, 5]));
+    const {
+      ctx, user, booking, session,
+    } = await setup(seats([2, 3], [2, 4], [2, 5]));
 
     await cancelBooking(ctx.app, user.token, booking.id);
     const map = await seatMap(ctx.app, session.sessionId);
@@ -46,17 +56,23 @@ describe('POST /bookings/{bookingId}/cancel, позитивні випадки',
   });
 
   test('[REQ-F-013] звільнене місце одразу може забронювати інший клієнт', async () => {
-    const { ctx, user, booking, session } = await setup(seats([2, 4]));
+    const {
+      ctx, user, booking, session,
+    } = await setup(seats([2, 4]));
     const other = await registerAndLogin(ctx.app);
 
     await cancelBooking(ctx.app, user.token, booking.id);
-    const res = await book(ctx.app, other.token, { sessionId: session.sessionId, seats: seats([2, 4]) });
+    const res = await book(ctx.app, other.token, {
+      sessionId: session.sessionId, seats: seats([2, 4]),
+    });
 
     expect(res.status).toBe(201);
   });
 
   test('[REQ-F-011] скасування лише повне, передані в тілі окремі місця ігноруються і звільняються всі місця', async () => {
-    const { ctx, user, booking, session } = await setup(seats([1, 1], [1, 2], [1, 3]));
+    const {
+      ctx, user, booking, session,
+    } = await setup(seats([1, 1], [1, 2], [1, 3]));
 
     const res = await cancelBooking(ctx.app, user.token, booking.id, { seats: seats([1, 1]) });
     const map = await seatMap(ctx.app, session.sessionId);
@@ -68,7 +84,9 @@ describe('POST /bookings/{bookingId}/cancel, позитивні випадки',
   });
 
   test('[REQ-F-012][REQ-TDD-003] граничний випадок, скасування за 1 секунду до початку сеансу успішне', async () => {
-    const { ctx, user, booking, session } = await setup();
+    const {
+      ctx, user, booking, session,
+    } = await setup();
     ctx.clock.set(new Date(new Date(session.startTime).getTime() - 1000));
 
     const res = await cancelBooking(ctx.app, user.token, booking.id);
@@ -102,10 +120,14 @@ describe('POST /bookings/{bookingId}/cancel, ідемпотентність (REQ
   });
 
   test('[REQ-F-014] повторне скасування не звільняє вдруге місця, які вже забронював інший клієнт', async () => {
-    const { ctx, user, booking, session } = await setup(seats([2, 4]));
+    const {
+      ctx, user, booking, session,
+    } = await setup(seats([2, 4]));
     const other = await registerAndLogin(ctx.app);
     await cancelBooking(ctx.app, user.token, booking.id);
-    const rebooked = await book(ctx.app, other.token, { sessionId: session.sessionId, seats: seats([2, 4]) });
+    const rebooked = await book(ctx.app, other.token, {
+      sessionId: session.sessionId, seats: seats([2, 4]),
+    });
 
     const repeat = await cancelBooking(ctx.app, user.token, booking.id);
     const map = await seatMap(ctx.app, session.sessionId);
@@ -116,7 +138,9 @@ describe('POST /bookings/{bookingId}/cancel, ідемпотентність (REQ
   });
 
   test('[REQ-F-014][REQ-F-012] повторне скасування вже скасованого бронювання після початку сеансу теж повертає 200 з поточним станом', async () => {
-    const { ctx, user, booking, session } = await setup();
+    const {
+      ctx, user, booking, session,
+    } = await setup();
     await cancelBooking(ctx.app, user.token, booking.id);
     ctx.clock.set(new Date(new Date(session.startTime).getTime() + 5 * 60 * 1000));
 
@@ -129,7 +153,9 @@ describe('POST /bookings/{bookingId}/cancel, ідемпотентність (REQ
 
 describe('POST /bookings/{bookingId}/cancel, межа часу (REQ-F-012)', () => {
   test('[REQ-F-012][REQ-TDD-003][N-14] BDD-сценарій 4, скасування рівно в момент початку сеансу блокується 409 CANCELLATION_DEADLINE_PASSED', async () => {
-    const { ctx, user, booking, session } = await setup();
+    const {
+      ctx, user, booking, session,
+    } = await setup();
     ctx.clock.set(session.startTime);
 
     const res = await cancelBooking(ctx.app, user.token, booking.id);
@@ -144,7 +170,9 @@ describe('POST /bookings/{bookingId}/cancel, межа часу (REQ-F-012)', () 
   });
 
   test('[REQ-F-012][N-15] BDD-сценарій 5, скасування через 15 хвилин після початку блокується, місця не звільняються', async () => {
-    const { ctx, user, booking, session } = await setup();
+    const {
+      ctx, user, booking, session,
+    } = await setup();
     ctx.clock.set(new Date(new Date(session.startTime).getTime() + 15 * 60 * 1000));
 
     const res = await cancelBooking(ctx.app, user.token, booking.id);

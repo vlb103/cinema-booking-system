@@ -27,4 +27,6 @@ function publicSessions(app) {
   return request(app).get(`${API}/sessions`);
 }
 
-module.exports = { adminLogin, cancelBooking, adminCall, publicSessions };
+module.exports = {
+  adminLogin, cancelBooking, adminCall, publicSessions,
+};

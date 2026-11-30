@@ -23,7 +23,9 @@ async function registerAndLogin(app, { email = uniqueEmail(), password = 'secret
   expect(reg.status).toBe(201);
   const log = await login(app, { email, password });
   expect(log.status).toBe(200);
-  return { id: reg.body.id, email, password, token: log.body.accessToken };
+  return {
+    id: reg.body.id, email, password, token: log.body.accessToken,
+  };
 }
 
 async function loginAs(app, { email, password }) {
@@ -41,11 +43,16 @@ function emailOfLength(length) {
     const size = Math.min(63, remaining);
     labels.push('d'.repeat(size));
     remaining -= size + 1;
-    if (remaining === 0) { labels[labels.length - 1] = labels[labels.length - 1].slice(1); remaining = 0; }
+    if (remaining === 0) {
+      labels[labels.length - 1] = labels[labels.length - 1].slice(1);
+      remaining = 0;
+    }
   }
   const email = `${local}@${labels.join('.')}.com`;
   if (email.length !== length) throw new Error(`emailOfLength: got ${email.length}, want ${length}`);
   return email;
 }
 
-module.exports = { API, uniqueEmail, register, login, registerAndLogin, loginAs, emailOfLength };
+module.exports = {
+  API, uniqueEmail, register, login, registerAndLogin, loginAs, emailOfLength,
+};

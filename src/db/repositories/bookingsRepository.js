@@ -53,7 +53,9 @@ function createBookingsRepository(db) {
   // IMMEDIATE одразу бере блокування на запис, тому між перевіркою і записом
   // інше з'єднання не може зайняти ці місця. Унікальний індекс ux_active_seat є
   // останнім захистом від подвійного бронювання (REQ-NF-006).
-  const insertAtomic = immediateTransaction(db, ({ userId, sessionId, seats, createdAt }) => {
+  const insertAtomic = immediateTransaction(db, ({
+    userId, sessionId, seats, createdAt,
+  }) => {
     const taken = findTaken(sessionId, seats);
     if (taken.length) throw new SeatsTakenError(taken);
     const bookingId = Number(db.prepare('INSERT INTO bookings (user_id, session_id, status, created_at) VALUES (?, ?, ?, ?)')

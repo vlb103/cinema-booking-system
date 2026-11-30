@@ -6,7 +6,9 @@ function createErrorHandler({ logger }) {
   // eslint-disable-next-line no-unused-vars
   return function errorHandler(err, req, res, next) {
     if (err instanceof ApiError) {
-      return res.status(err.status).json({ code: err.code, message: err.message, details: err.details });
+      return res.status(err.status).json({
+        code: err.code, message: err.message, details: err.details,
+      });
     }
     if (err && err.type === 'entity.parse.failed') {
       return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Некоректний JSON у тілі запиту', details: [] });

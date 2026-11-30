@@ -1,7 +1,7 @@
 // Раунд 3. Адміністрування фільмів і залів.
-// Джерела: SRS REQ-F-015, REQ-F-006, §3.2 п.1–2, ADD-07, ADD-13, openapi adminListFilms, adminCreateFilm,
-// adminUpdateFilm, adminListHalls, adminCreateHall, схеми FilmCreate, FilmUpdate, HallCreate,
-// сценарії P-10..P-14, N-25, тікети T-45, T-46.
+// Джерела: SRS REQ-F-015, REQ-F-006, §3.2 п.1–2, ADD-07, ADD-13, openapi adminListFilms,
+// adminCreateFilm, adminUpdateFilm, adminListHalls, adminCreateHall, схеми FilmCreate, FilmUpdate,
+// HallCreate, сценарії P-10..P-14, N-25, тікети T-45, T-46.
 // Відмови USER (403) і аноніма (401) перевіряються в rbac.test.js раунду 1.
 const { TEST_NOW, createTestContext } = require('../helpers/testContext');
 const { insertFilm, insertHall, insertSession } = require('../helpers/fixtures');
@@ -11,7 +11,8 @@ const { adminLogin, adminCall, publicSessions } = require('../helpers/admin');
 async function setup() {
   const ctx = createTestContext();
   const admin = await adminLogin(ctx.app);
-  return { ctx, admin, call: (method, path, body) => adminCall(ctx.app, admin.token, method, path, body) };
+  const call = (method, path, body) => adminCall(ctx.app, admin.token, method, path, body);
+  return { ctx, admin, call };
 }
 
 const filmsCount = (db) => db.prepare('SELECT COUNT(*) AS n FROM films').get().n;
@@ -28,8 +29,12 @@ describe('Фільми', () => {
     expect(res.status).toBe(200);
     expect(res).toSatisfyApiSpec();
     expect(res.body).toEqual(expect.arrayContaining([
-      { id: id1, title: 'Interstellar', durationMinutes: 169, description: 'Про космос' },
-      { id: id2, title: 'The Matrix', durationMinutes: 136, description: 'Бойовик' },
+      {
+        id: id1, title: 'Interstellar', durationMinutes: 169, description: 'Про космос',
+      },
+      {
+        id: id2, title: 'The Matrix', durationMinutes: 136, description: 'Бойовик',
+      },
     ]));
     expect(res.body).toHaveLength(2);
   });
@@ -105,7 +110,9 @@ describe('Фільми', () => {
 
     expect(res.status).toBe(200);
     expect(res).toSatisfyApiSpec();
-    expect(res.body).toEqual({ id, title: 'Interstellar', durationMinutes: 169, description: 'Реставрована версія' });
+    expect(res.body).toEqual({
+      id, title: 'Interstellar', durationMinutes: 169, description: 'Реставрована версія',
+    });
   });
 
   test('[REQ-F-015][ADD-13] PATCH змінює назву і тривалість, зміни зберігаються', async () => {
@@ -115,14 +122,18 @@ describe('Фільми', () => {
     await call('patch', `/films/${id}`, { title: 'New', durationMinutes: 120 });
     const list = await call('get', '/films');
 
-    expect(list.body.find((f) => f.id === id)).toEqual({ id, title: 'New', durationMinutes: 120, description: 'Опис' });
+    expect(list.body.find((f) => f.id === id)).toEqual({
+      id, title: 'New', durationMinutes: 120, description: 'Опис',
+    });
   });
 
   test('[REQ-F-015] зміна назви фільму відображається в публічній афіші', async () => {
     const { ctx, call } = await setup();
     const filmId = insertFilm(ctx.db, { title: 'Old title' });
     const hallId = insertHall(ctx.db);
-    insertSession(ctx.db, { filmId, hallId, startTime: new Date(new Date(TEST_NOW).getTime() + 2 * HOUR) });
+    insertSession(ctx.db, {
+      filmId, hallId, startTime: new Date(new Date(TEST_NOW).getTime() + 2 * HOUR),
+    });
 
     await call('patch', `/films/${filmId}`, { title: 'New title' });
     const afisha = await publicSessions(ctx.app);
@@ -165,14 +176,18 @@ describe('Зали', () => {
 
     expect(res.status).toBe(201);
     expect(res).toSatisfyApiSpec();
-    expect(res.body).toMatchObject({ name: 'Зал 3', rowsCount: 8, seatsPerRow: 10, capacity: 80 });
+    expect(res.body).toMatchObject({
+      name: 'Зал 3', rowsCount: 8, seatsPerRow: 10, capacity: 80,
+    });
     expect(hallsCount(ctx.db)).toBe(1);
   });
 
   test('[REQ-F-015][ADD-07] передана в запиті місткість ігнорується', async () => {
     const { call } = await setup();
 
-    const res = await call('post', '/halls', { name: 'Зал 3', rowsCount: 2, seatsPerRow: 3, capacity: 999 });
+    const res = await call('post', '/halls', {
+      name: 'Зал 3', rowsCount: 2, seatsPerRow: 3, capacity: 999,
+    });
 
     expect(res.status).toBe(201);
     expect(res.body.capacity).toBe(6);

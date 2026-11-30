@@ -70,7 +70,9 @@ function createAuthService({ usersRepository, logger, clock }) {
   }
 
   function createAccount(email, password, role) {
-    return usersRepository.createUser({ email, passwordHash: hashPassword(password), role, createdAt: isoNow(clock) });
+    return usersRepository.createUser({
+      email, passwordHash: hashPassword(password), role, createdAt: isoNow(clock),
+    });
   }
 
   function register(body = {}) {
@@ -94,9 +96,7 @@ function createAuthService({ usersRepository, logger, clock }) {
   }
 
   function login(body = {}) {
-    const details = [];
-    if (!isEmail(body.email)) details.push('email: некоректний формат');
-    if (typeof body.password !== 'string' || body.password.length === 0) details.push('password: обов\'язкове рядкове поле');
+    const details = loginErrors(body);
     if (details.length) {
       logger.log({ event_type: EVENT_TYPES.USER_LOGIN, status: STATUSES.REJECTED, reason: `Помилка валідації: ${details.join(', ')}` });
       throw new ApiError(400, 'VALIDATION_ERROR', 'Некоректні дані запиту', details);
@@ -107,8 +107,15 @@ function createAuthService({ usersRepository, logger, clock }) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Невірний email або пароль');
     }
     const accessToken = crypto.randomBytes(32).toString('base64url');
-    usersRepository.saveToken({ tokenHash: hashToken(accessToken), userId: user.id, createdAt: isoNow(clock) });
-    logger.log({ event_type: EVENT_TYPES.USER_LOGIN, status: STATUSES.SUCCESS, user_id: user.id, entity_ids: { userId: user.id } });
+    usersRepository.saveToken({
+      tokenHash: hashToken(accessToken), userId: user.id, createdAt: isoNow(clock),
+    });
+    logger.log({
+      event_type: EVENT_TYPES.USER_LOGIN,
+      status: STATUSES.SUCCESS,
+      user_id: user.id,
+      entity_ids: { userId: user.id },
+    });
     return { accessToken, tokenType: 'Bearer', user: publicUser(user) };
   }
 
@@ -123,10 +130,17 @@ function createAuthService({ usersRepository, logger, clock }) {
   function ensureInitialAdmin({ email, password }) {
     if (usersRepository.countAdmins() > 0 || usersRepository.findByEmail(email)) return;
     const id = createAccount(email, password, 'ADMIN');
-    logger.log({ event_type: EVENT_TYPES.ADMIN_INITIALIZED, status: STATUSES.SUCCESS, user_id: id, entity_ids: { userId: id } });
+    logger.log({
+      event_type: EVENT_TYPES.ADMIN_INITIALIZED,
+      status: STATUSES.SUCCESS,
+      user_id: id,
+      entity_ids: { userId: id },
+    });
   }
 
-  return { register, login, authenticate, ensureInitialAdmin };
+  return {
+    register, login, authenticate, ensureInitialAdmin,
+  };
 }
 
 module.exports = { createAuthService };

@@ -3,7 +3,9 @@
 // (email format, maxLength 254, password minLength 8, maxLength 128),
 // сценарії P-03, N-18, N-19, N-20, N-21, тікети T-12, T-14.
 const { createTestContext } = require('../helpers/testContext');
-const { register, login, uniqueEmail, emailOfLength } = require('../helpers/api');
+const {
+  register, login, uniqueEmail, emailOfLength,
+} = require('../helpers/api');
 
 const SENSITIVE_KEYS = ['password', 'passwordHash', 'password_hash', 'accessToken', 'token'];
 

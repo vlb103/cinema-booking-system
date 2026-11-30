@@ -1,4 +1,5 @@
-// Маршрути адміністратора за docs/api/openapi.yaml. Доступні лише ролі ADMIN (REQ-F-006, REQ-NF-003).
+// Маршрути адміністратора за docs/api/openapi.yaml. Доступні лише ролі ADMIN (REQ-F-006,
+// REQ-NF-003).
 const express = require('express');
 const { parseId, respond, bodyOf } = require('./helpers');
 

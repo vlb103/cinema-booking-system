@@ -1,12 +1,16 @@
 // Робота з таблицями users і auth_tokens.
 
 function toUser(row) {
-  return row ? { id: row.id, email: row.email, role: row.role, passwordHash: row.password_hash } : null;
+  return row ? {
+    id: row.id, email: row.email, role: row.role, passwordHash: row.password_hash,
+  } : null;
 }
 
 function createUsersRepository(db) {
   return {
-    createUser({ email, passwordHash, role, createdAt }) {
+    createUser({
+      email, passwordHash, role, createdAt,
+    }) {
       const info = db.prepare('INSERT INTO users (email, password_hash, role, created_at) VALUES (?, ?, ?, ?)')
         .run(email, passwordHash, role, createdAt);
       return Number(info.lastInsertRowid);

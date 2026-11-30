@@ -26,7 +26,8 @@ function createSessionsRepository(db) {
   return {
     // Активні сеанси, які ще не почалися (ADD-12). Час зберігається в ISO-8601 UTC,
     // тому рядкове порівняння відповідає порівнянню часу.
-    // Необов'язкові фільтри (REQ-F-021, REQ-F-022): from і to задають межі доби [from, to), filmId фільм.
+    // Необов'язкові фільтри (REQ-F-021, REQ-F-022): from і to задають межі доби [from, to), filmId
+    // фільм.
     listUpcomingActiveSessions(nowIso, { from, to, filmId } = {}) {
       const conditions = ["s.status = 'ACTIVE'", 's.start_time > ?'];
       const params = [nowIso];

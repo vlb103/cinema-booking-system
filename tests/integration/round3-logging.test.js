@@ -1,11 +1,15 @@
 // Раунд 3. Логування скасувань бронювань і дій адміністратора.
-// Джерела: SRS REQ-LOG-001 (п.2 скасування бронювання, п.3 зміни розкладу, залів, фільмів і скасування сеансів,
-// п.4 відмови через бізнес-правила), REQ-LOG-002 (поля, entity_ids, reason для скасувань), REQ-LOG-003, REQ-F-014,
-// тікети T-58, T-60, T-62.
+// Джерела: SRS REQ-LOG-001 (п.2 скасування бронювання, п.3 зміни розкладу, залів, фільмів і
+// скасування сеансів, п.4 відмови через бізнес-правила), REQ-LOG-002 (поля, entity_ids, reason для
+// скасувань), REQ-LOG-003, REQ-F-014, тікети T-58, T-60, T-62.
 const { TEST_NOW, TEST_ADMIN, createTestContext } = require('../helpers/testContext');
 const { registerAndLogin } = require('../helpers/api');
-const { insertFilm, insertHall, insertSession, insertBooking, insertUser } = require('../helpers/fixtures');
-const { HOUR, seedBookableSession, book, seats } = require('../helpers/bookings');
+const {
+  insertFilm, insertHall, insertSession, insertBooking, insertUser,
+} = require('../helpers/fixtures');
+const {
+  HOUR, seedBookableSession, book, seats,
+} = require('../helpers/bookings');
 const { adminLogin, adminCall, cancelBooking } = require('../helpers/admin');
 
 const REQUIRED_FIELDS = ['timestamp', 'event_type', 'status', 'user_id', 'entity_ids', 'reason'];
@@ -19,26 +23,35 @@ async function bookingSetup() {
   const ctx = createTestContext();
   const session = seedBookableSession(ctx.db, TEST_NOW);
   const user = await registerAndLogin(ctx.app);
-  const created = await book(ctx.app, user.token, { sessionId: session.sessionId, seats: seats([1, 1], [1, 2]) });
-  return { ctx, session, user, booking: created.body };
+  const created = await book(ctx.app, user.token, {
+    sessionId: session.sessionId, seats: seats([1, 1], [1, 2]),
+  });
+  return {
+    ctx, session, user, booking: created.body,
+  };
 }
 
 async function adminSetup() {
   const ctx = createTestContext();
   const admin = await adminLogin(ctx.app);
-  return { ctx, admin, call: (method, path, body) => adminCall(ctx.app, admin.token, method, path, body) };
+  const call = (method, path, body) => adminCall(ctx.app, admin.token, method, path, body);
+  return { ctx, admin, call };
 }
 
 describe('Логування скасування бронювань', () => {
   test('[REQ-LOG-001][REQ-LOG-002][T-58] скасування записується як BOOKING_CANCELLED SUCCESS з користувачем, бронюванням, сеансом і місцями', async () => {
-    const { ctx, session, user, booking } = await bookingSetup();
+    const {
+      ctx, session, user, booking,
+    } = await bookingSetup();
 
     await cancelBooking(ctx.app, user.token, booking.id);
 
     const found = events(ctx, 'BOOKING_CANCELLED', 'SUCCESS');
     expect(found).toHaveLength(1);
     expect(found[0].user_id).toBe(user.id);
-    expect(found[0].entity_ids).toMatchObject({ bookingId: booking.id, sessionId: session.sessionId });
+    expect(found[0].entity_ids).toMatchObject({
+      bookingId: booking.id, sessionId: session.sessionId,
+    });
     expect(found[0].entity_ids.seats).toEqual(expect.arrayContaining(seats([1, 1], [1, 2])));
   });
 
@@ -52,7 +65,9 @@ describe('Логування скасування бронювань', () => {
   });
 
   test('[REQ-LOG-001][T-58] відмова після початку сеансу записується як BOOKING_CANCELLED REJECTED з причиною', async () => {
-    const { ctx, session, user, booking } = await bookingSetup();
+    const {
+      ctx, session, user, booking,
+    } = await bookingSetup();
     ctx.clock.set(session.startTime);
 
     await cancelBooking(ctx.app, user.token, booking.id);
@@ -147,7 +162,9 @@ describe('Логування дій адміністратора', () => {
 
   test('[REQ-LOG-001][REQ-F-018][T-58] відмова скасувати сеанс без причини записується як SESSION_CANCELLED REJECTED', async () => {
     const { ctx, admin, call } = await adminSetup();
-    const sessionId = insertSession(ctx.db, { filmId: insertFilm(ctx.db), hallId: insertHall(ctx.db), startTime: at(6 * HOUR) });
+    const sessionId = insertSession(ctx.db, {
+      filmId: insertFilm(ctx.db), hallId: insertHall(ctx.db), startTime: at(6 * HOUR),
+    });
 
     await call('post', `/sessions/${sessionId}/cancel`, { reason: '   ' });
 
@@ -185,6 +202,7 @@ describe('Структура і безпека записів раунду 3', (
       expect(types).toContain(t);
     }
     for (const e of entries) for (const field of REQUIRED_FIELDS) expect(e).toHaveProperty(field);
-    for (const secret of [user.token, admin.token, TEST_ADMIN.password, user.password]) expect(raw).not.toContain(secret);
+    const secrets = [user.token, admin.token, TEST_ADMIN.password, user.password];
+    for (const secret of secrets) expect(raw).not.toContain(secret);
   });
 });

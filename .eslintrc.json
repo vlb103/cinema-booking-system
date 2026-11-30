@@ -1,0 +1,41 @@
+{
+  "root": true,
+  "extends": "airbnb-base",
+  "env": {
+    "node": true,
+    "es2022": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "script"
+  },
+  "rules": {
+    "linebreak-style": "off",
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "ForInStatement",
+        "message": "for..in обходить і успадковані ключі. Використовуйте Object.keys, Object.values або Object.entries."
+      },
+      {
+        "selector": "LabeledStatement",
+        "message": "Мітки схожі на GOTO і ускладнюють читання коду."
+      },
+      {
+        "selector": "WithStatement",
+        "message": "with заборонено у strict mode і ускладнює читання коду."
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["tests/**/*.js"],
+      "env": {
+        "jest": true
+      },
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    }
+  ]
+}

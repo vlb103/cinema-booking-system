@@ -14,8 +14,12 @@ function fakeResults() {
     testResults: [{
       testFilePath: path.join(os.tmpdir(), 'tests', 'x.test.js'),
       testResults: [
-        { ancestorTitles: ['suite'], title: '[REQ-F-001] passes', status: 'passed', duration: 5, failureMessages: [] },
-        { ancestorTitles: ['suite'], title: '[REQ-F-003][ADD-05] fails', status: 'failed', duration: 7, failureMessages: ['\u001b[31mError: expected 201, got 404\u001b[39m\n    at x.test.js:1:1'] },
+        {
+          ancestorTitles: ['suite'], title: '[REQ-F-001] passes', status: 'passed', duration: 5, failureMessages: [],
+        },
+        {
+          ancestorTitles: ['suite'], title: '[REQ-F-003][ADD-05] fails', status: 'failed', duration: 7, failureMessages: ['\u001b[31mError: expected 201, got 404\u001b[39m\n    at x.test.js:1:1'],
+        },
       ],
     }],
   };
@@ -49,6 +53,7 @@ describe('Звіт прогону тестів (REQ-LOG-005)', () => {
     expect(report.passed.map((t) => t.title)).toEqual(['suite > [REQ-F-001] passes']);
     expect(report.failed[0].title).toBe('suite > [REQ-F-003][ADD-05] fails');
     expect(report.failed[0].reason).toBe('Error: expected 201, got 404');
+    // eslint-disable-next-line no-control-regex
     expect(report.failed[0].failureMessages[0]).not.toMatch(/\u001b\[/);
   });
 
